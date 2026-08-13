@@ -1,45 +1,18 @@
 //! Terminal layout and semantic style rendering.
 
-use chrono::{Datelike, Weekday};
+use chrono::Datelike;
 use unicode_width::UnicodeWidthStr;
 
 use crate::{
     calendar::{CalendarCell, MonthView},
     date,
+    presentation::{self, BsDigits},
 };
 
 const CELL_WIDTH: usize = 9;
 const CALENDAR_WIDTH: usize = CELL_WIDTH * 7 + 6;
-const GREGORIAN_MONTH_NAMES: [&str; 12] = [
-    "January",
-    "February",
-    "March",
-    "April",
-    "May",
-    "June",
-    "July",
-    "August",
-    "September",
-    "October",
-    "November",
-    "December",
-];
-
-const GREGORIAN_MONTH_ABBREVIATIONS: [&str; 12] = [
-    "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
-];
 
 const WEEKDAY_HEADINGS: [&str; 7] = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
-
-const WEEKDAY_NAMES: [&str; 7] = [
-    "Monday",
-    "Tuesday",
-    "Wednesday",
-    "Thursday",
-    "Friday",
-    "Saturday",
-    "Sunday",
-];
 
 /// Output choices resolved by the command layer before rendering begins.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -59,13 +32,6 @@ impl RenderOptions {
     }
 }
 
-/// The numeral system used for rendered Bikram Sambat values.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(crate) enum BsDigits {
-    Devanagari,
-    Latin,
-}
-
 #[derive(Clone, Copy)]
 enum TextStyle {
     Title,
@@ -81,13 +47,13 @@ enum TextStyle {
 pub(crate) fn today(cell: &CalendarCell, options: RenderOptions) -> String {
     let bs_month_ne = date::month_name_ne(cell.bs_date.month()).expect("BsDate month is valid");
     let bs_month_en = date::month_name_en(cell.bs_date.month()).expect("BsDate month is valid");
-    let weekday = WEEKDAY_NAMES[weekday_index(cell.ad_date.weekday())];
-    let ad_month = GREGORIAN_MONTH_NAMES[(cell.ad_date.month() - 1) as usize];
+    let weekday = presentation::weekday_name(cell.ad_date.weekday());
+    let ad_month = presentation::gregorian_month_name(cell.ad_date.month());
 
     let bs_line = format!(
         "{bs_month_ne} {}, {}",
-        bs_numeral(cell.bs_date.day(), options.bs_digits),
-        bs_numeral(cell.bs_date.year(), options.bs_digits),
+        presentation::bs_numeral(i32::from(cell.bs_date.day()), options.bs_digits),
+        presentation::bs_numeral(cell.bs_date.year(), options.bs_digits),
     );
     let ad_line = format!(
         "{bs_month_en} {}, {} · {weekday}, {} {ad_month} {}",
@@ -110,7 +76,7 @@ pub(crate) fn month(view: &MonthView, options: RenderOptions) -> String {
     let bs_month_en = date::month_name_en(view.bs_month).expect("MonthView month is valid");
     let title = format!(
         "{bs_month_ne} {} · {bs_month_en} {}",
-        bs_numeral(view.bs_year, options.bs_digits),
+        presentation::bs_numeral(view.bs_year, options.bs_digits),
         view.bs_year,
     );
     let secondary = gregorian_range(view.ad_start, view.ad_end);
@@ -137,7 +103,7 @@ pub(crate) fn month(view: &MonthView, options: RenderOptions) -> String {
 
     for week in &view.weeks {
         rendered.push_str(&week_line(week, options.color_enabled, |cell| {
-            let day = bs_numeral(cell.bs_date.day(), options.bs_digits);
+            let day = presentation::bs_numeral(i32::from(cell.bs_date.day()), options.bs_digits);
             if cell.is_today {
                 (format!("●{day}"), TextStyle::Today)
             } else {
@@ -148,7 +114,7 @@ pub(crate) fn month(view: &MonthView, options: RenderOptions) -> String {
             let label = if options.compact {
                 cell.ad_date.day().to_string()
             } else {
-                let month = GREGORIAN_MONTH_ABBREVIATIONS[(cell.ad_date.month() - 1) as usize];
+                let month = presentation::gregorian_month_abbreviation(cell.ad_date.month());
                 format!("{month} {}", cell.ad_date.day())
             };
             (label, TextStyle::AdDate)
@@ -159,8 +125,8 @@ pub(crate) fn month(view: &MonthView, options: RenderOptions) -> String {
 }
 
 fn gregorian_range(start: chrono::NaiveDate, end: chrono::NaiveDate) -> String {
-    let start_month = GREGORIAN_MONTH_ABBREVIATIONS[(start.month() - 1) as usize];
-    let end_month = GREGORIAN_MONTH_ABBREVIATIONS[(end.month() - 1) as usize];
+    let start_month = presentation::gregorian_month_abbreviation(start.month());
+    let end_month = presentation::gregorian_month_abbreviation(end.month());
 
     if start.year() == end.year() {
         if start.month() == end.month() {
@@ -236,46 +202,10 @@ fn style(value: &str, text_style: TextStyle, color_enabled: bool) -> String {
     format!("{ansi}{value}\u{1b}[0m")
 }
 
-fn bs_numeral(value: impl std::fmt::Display, digits: BsDigits) -> String {
-    let latin = value.to_string();
-
-    match digits {
-        BsDigits::Devanagari => latin
-            .chars()
-            .map(|character| match character {
-                '0' => '०',
-                '1' => '१',
-                '2' => '२',
-                '3' => '३',
-                '4' => '४',
-                '5' => '५',
-                '6' => '६',
-                '7' => '७',
-                '8' => '८',
-                '9' => '९',
-                other => other,
-            })
-            .collect(),
-        BsDigits::Latin => latin,
-    }
-}
-
-const fn weekday_index(weekday: Weekday) -> usize {
-    match weekday {
-        Weekday::Mon => 0,
-        Weekday::Tue => 1,
-        Weekday::Wed => 2,
-        Weekday::Thu => 3,
-        Weekday::Fri => 4,
-        Weekday::Sat => 5,
-        Weekday::Sun => 6,
-    }
-}
-
 #[cfg(test)]
 mod tests {
-    use super::{BsDigits, CELL_WIDTH, RenderOptions, center, gregorian_range, month, today};
-    use crate::calendar::MonthView;
+    use super::{CELL_WIDTH, RenderOptions, center, gregorian_range, month, today};
+    use crate::{calendar::MonthView, presentation::BsDigits};
     use chrono::NaiveDate;
     use unicode_width::UnicodeWidthStr;
 
