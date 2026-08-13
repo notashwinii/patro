@@ -10,7 +10,8 @@ small:
 2. provide stable output for desktop status bars.
 
 Patro is in early implementation. It currently renders a readable dual-date
-summary; the month grid and status-bar formats follow in later milestones.
+summary and a responsive dual-calendar month grid; status-bar formats follow in
+later milestones.
 
 Project documentation:
 
@@ -38,20 +39,42 @@ patro today
 
 # Render a particular Gregorian date (useful in scripts and bug reports)
 patro today --date 2026-08-13
+
+# Current BS month with paired Gregorian dates
+patro cal
+
+# A specific BS month with a deterministic today marker
+patro cal 2083 4 --today 2026-08-13
+
+# Use compact Gregorian day numbers below the primary BS dates
+patro cal 2083 4 --compact
+
+# Let the current terminal width choose wide or compact output automatically
+patro cal
+
+# Reproduce a particular width for a script, screenshot, or bug report
+patro cal 2083 4 --width 70
+
+# Control ANSI styling explicitly; auto is the default
+patro --color never cal 2083 4
+
+# Use Latin BS numerals if the terminal font lacks Devanagari digits
+patro --digits latin cal 2083 4
 ```
 
 The default command is equivalent to `patro today`. It uses the host's local
 calendar date; conversion itself is pure and never reads the clock.
 
+`patro cal` renders wide output at 71 columns or more and compact output from
+45 through 70 columns. It reports an error below 45 columns. Width is detected
+from interactive stdout; redirected output uses a deterministic 80-column wide
+layout unless `--width` is supplied. `--color auto` styles only interactive
+stdout and respects `NO_COLOR`; `--color always` intentionally overrides it.
+`--digits latin` retains Nepali month names while using Latin BS digits.
+
 ## Planned commands
 
 ```console
-# Current dual calendar month
-patro cal
-
-# A specific BS month
-patro cal 2083 4
-
 # Compact, ANSI-free status-bar text
 patro status
 

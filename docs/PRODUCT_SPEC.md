@@ -227,10 +227,9 @@ Actual dates always come from the conversion core.
 In automatic mode, color is enabled only when stdout is an interactive terminal.
 Color is disabled when output is redirected or piped.
 
-Patro must respect the `NO_COLOR` environment variable. An explicit
-`--color always` may override automatic detection; whether it overrides
-`NO_COLOR` must be documented and tested consistently. The recommended rule is
-that `NO_COLOR` wins unless the user explicitly passes `--color always`.
+Patro respects the `NO_COLOR` environment variable in automatic mode. An
+explicit `--color always` overrides it; `--color never` always disables ANSI
+styling. This precedence is documented and tested.
 
 Patro should use the terminal's existing foreground and background rather than
 painting a custom theme. Bold, dim, reverse, and a small number of ANSI palette
@@ -240,12 +239,16 @@ accents are more portable across dark and light terminals than fixed RGB colors.
 
 The renderer has three modes:
 
-1. **Wide:** at least 70 columns. Each AD cell includes a short month name and
+1. **Wide:** at least 71 columns. Each AD cell includes a short month name and
    day, such as `Aug 13`.
-2. **Compact:** 45 through 69 columns, or when `--compact` is passed. AD cells
+2. **Compact:** 45 through 70 columns, or when `--compact` is passed. AD cells
    use day numbers while the header communicates the Gregorian month range.
 3. **Too narrow:** below 45 columns. Return a concise message explaining the
-   minimum width and suggesting `patro status`.
+   minimum width.
+
+When stdout is not interactive, the renderer uses a deterministic 80-column
+wide layout. `patro cal --width COLUMNS` explicitly overrides detection for
+scripts, screenshots, and bug reports.
 
 The exact thresholds may be adjusted during visual testing, but the modes and
 their deterministic behavior are part of the contract.
@@ -258,8 +261,8 @@ their deterministic behavior are part of the contract.
 - `--digits latin` changes BS digits to Latin without changing month names.
 - Alignment uses Unicode display width, not bytes or scalar-value count.
 - ANSI control sequences are never included in width calculations.
-- The README will note that the user's terminal font must contain Devanagari
-  glyphs and will show `--digits latin` as a fallback.
+- The README notes that the user's terminal font must contain Devanagari glyphs
+  and shows `--digits latin` as a fallback.
 
 ## 8. Status-bar compatibility
 
@@ -923,10 +926,11 @@ and independently sourced golden dates establish factual correctness.
 
 ### Milestone 3: Terminal renderer
 
-- Implement wide and compact modes.
-- Add bilingual headers and digit conversion.
-- Add ANSI roles, TTY detection, and `NO_COLOR`.
-- Perform visual review on dark and light terminals.
+- Implement wide and compact modes. **Completed in R3 with `patro cal`.**
+- Add bilingual headers and digit conversion. **Completed for the initial
+  ANSI-free renderer.**
+- Add ANSI roles, TTY detection, and `NO_COLOR`. **Scheduled for R4.**
+- Perform visual review on dark and light terminals. **Scheduled for R4.**
 
 **Exit condition:** snapshots are stable and the calendar is readable at every
 supported width without color.

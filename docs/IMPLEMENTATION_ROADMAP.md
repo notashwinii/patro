@@ -1,6 +1,6 @@
 # Patro Implementation Roadmap
 
-**Status:** R2 complete; R3 (readable `patro cal` renderer) is next
+**Status:** R4 complete; R5 (final command defaults and CLI contract) is next
 **Product contract:** [PRODUCT_SPEC.md](PRODUCT_SPEC.md)
 **Implementation:** Rust 2024, single Cargo package, one-shot CLI
 **Last reviewed:** 2026-08-13
@@ -295,16 +295,28 @@ and the today marker both inside and outside the selected month.
 
 ## 8. Phase 3 — readable terminal renderer
 
-Build in this order:
+**Completed for the third product slice.** `patro cal [BS_YEAR BS_MONTH]`
+renders an ANSI-free, Sunday-first dual calendar. The wide form puts abbreviated
+Gregorian month/day labels below the primary Devanagari BS dates. `--compact`
+uses Gregorian day numbers instead. A `●` identifies today without color, and
+`--today YYYY-MM-DD` makes the marker deterministic for tests and bug reports.
 
-1. plain Latin-digit renderer at an explicit wide width;
-2. compact layout at an explicit narrow width;
-3. Devanagari numeral substitution;
-4. semantic style roles and ANSI encoding;
-5. automatic terminal width and color decisions.
+The command defaults to the current BS month when no year/month are supplied;
+supplying only one returns a concise runtime error. Tests cover wide and compact
+output, the today marker, Gregorian year transitions, and output with no ANSI
+escape sequences.
 
-The renderer first produces semantic spans. Width is measured from unstyled
-Unicode text, and ANSI sequences are added only at the final encoding step.
+**Completed for the fourth product slice.** `patro cal` detects interactive
+stdout width, chooses wide output at 71 or more columns, chooses compact output
+from 45 through 70, and reports an error below 45. Redirected output falls back
+to a deterministic 80-column wide layout; `--width COLUMNS` overrides it.
+
+`--color auto` styles only interactive stdout and respects `NO_COLOR`.
+`--color always` intentionally overrides `NO_COLOR`, and `--color never` emits
+plain text. Semantic roles apply bold to BS values/headings, dim to secondary
+Gregorian information/dividers, and bold reverse to the marked today cell.
+Unicode display-width padding happens before ANSI encoding. `--digits latin`
+preserves Nepali month names while replacing BS digits with Latin ones.
 
 ### 8.1 Required behavior
 
