@@ -819,20 +819,14 @@ are known. Patro never instructs users to trust an unrelated download website.
 
 ### 16.1 License
 
-Apache-2.0 is the recommended project license if calendar data is derived from
-the Apache-2.0 `medic/bikram-sambat` project. It permits use, modification, and
-commercial redistribution and includes a patent grant.
+Patro is licensed under Apache-2.0. It permits use, modification, and
+commercial redistribution and includes a patent grant. The selected calendar
+table is derived from MIT-licensed `skshetry/bscal`, a compatible source whose
+required notice appears in `THIRD_PARTY.md`.
 
-Before adding `LICENSE`, confirm:
-
-- the copyright holder name, if one should be stated;
-- the chosen dataset and its license;
-- whether a `NOTICE` file is required; and
-- which files contain third-party material.
-
-`THIRD_PARTY.md` lists all imported or derived code and data. Calendar data does
-not silently inherit the project's license if its source requires different
-terms.
+`THIRD_PARTY.md` lists direct dependencies and all imported or derived code and
+data. Calendar data does not silently inherit the project's license when its
+source requires separate attribution.
 
 ### 16.2 Public repository baseline
 
@@ -935,8 +929,8 @@ and independently sourced golden dates establish factual correctness.
 - Implement wide and compact modes. **Completed in R3 with `patro cal`.**
 - Add bilingual headers and digit conversion. **Completed for the initial
   ANSI-free renderer.**
-- Add ANSI roles, TTY detection, and `NO_COLOR`. **Scheduled for R4.**
-- Perform visual review on dark and light terminals. **Scheduled for R4.**
+- Add ANSI roles, TTY detection, and `NO_COLOR`. **Completed in R4.**
+- Perform visual review on dark and light terminals. **Completed in R4.**
 
 **Exit condition:** snapshots are stable and the calendar is readable at every
 supported width without color.
@@ -945,17 +939,19 @@ supported width without color.
 
 - Implement stable text and Waybar JSON output. **Completed in R6.**
 - Add and test all integration files. **Completed in R7.**
-- Confirm one-minute polling has negligible overhead.
+- Confirm one-minute polling has negligible overhead. **Completed in R9 through
+  repeated release-binary status checks.**
 
 **Exit condition:** Waybar, Polybar, and i3blocks/i3bar examples work by copying
 their repository snippets and invoking `patro` from `PATH`.
 
 ### Milestone 5: Public release
 
-- Complete open-source policy files.
-- Add CI, release automation, man page, and completions.
-- Produce Tier 1 archives and checksums.
-- Publish the README preview and installation instructions.
+- Complete open-source policy files. **Completed in R9.**
+- Add CI, release automation, man page, and completions. **Completed in R9.**
+- Produce Tier 1 archives and checksums. **Completed by the tagged release
+  workflow in R9; no release has been published yet.**
+- Publish the README preview and installation instructions. **Completed in R9.**
 
 **Exit condition:** a new user on a clean supported system can install Patro,
 render the current dual calendar, and add the status text to a bar without any

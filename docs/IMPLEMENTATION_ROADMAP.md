@@ -1,6 +1,6 @@
 # Patro Implementation Roadmap
 
-**Status:** R8 complete; R9 (public release readiness) is next
+**Status:** R9 complete; first tagged release is intentionally pending
 **Product contract:** [PRODUCT_SPEC.md](PRODUCT_SPEC.md)
 **Implementation:** Rust 2024, single Cargo package, one-shot CLI
 **Last reviewed:** 2026-08-13
@@ -486,10 +486,10 @@ every slice.
 
 ## 13. Immediate next action
 
-R8 is complete. Start R9 by adding the public-project policies, CI, release
-documentation, packaging checks, license/dependency reports, completions, and a
-man page. Finish with a clean-machine installation rehearsal before the first
-tag.
+All implementation slices are complete. Before the first tag, rerun the
+release gate, confirm the package name remains available, and create the tag
+only when the maintainer is ready for the release workflow to publish its
+archives and checksums.
 
 The `patro` package name was not present in the crates.io sparse index during a
 2026-08-13 check. That is not a reservation; recheck immediately before the

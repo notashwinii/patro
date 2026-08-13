@@ -9,9 +9,9 @@ small:
 1. render a readable dual calendar in the terminal; and
 2. provide stable output for desktop status bars.
 
-Patro is in early implementation. It currently renders a readable dual-date
-summary, a responsive dual-calendar month grid, and stable status output for
-plain-text bars and Waybar.
+Patro is a pre-1.0, release-ready implementation. It renders a readable
+dual-date summary, a responsive dual-calendar month grid, and stable status
+output for plain-text bars and Waybar.
 
 Project documentation:
 
@@ -169,25 +169,25 @@ sketchybar --set "$NAME" label="$(patro status)"
 - **Open source:** source, calendar-data provenance, tests, release process, and
   integration examples live in the public repository.
 
-## Planned installation
+## Install from source
 
-The first public release will provide:
-
-- archives for Linux x86_64 and aarch64;
-- archives for macOS x86_64 and Apple Silicon;
-- SHA-256 checksums;
-- installation through Cargo; and
-- source builds for other Unix-like systems supported by stable Rust.
-
-Planned Cargo installation:
+Patro supports Unix-like systems with stable Rust. From a checkout of this
+repository, install it into Cargo's binary directory with:
 
 ```console
-cargo install --locked patro
+cargo install --path . --locked
+patro --version
 ```
 
-Package-manager support such as Homebrew, AUR, and Nix will follow once release
-artifacts and the CLI are stable. Patro will not claim an official package until
-that package is maintained and tested.
+Run the source-quality gate first when building from a clone:
+
+```console
+./scripts/check.sh
+```
+
+The first tagged release will add checksummed archives for Linux x86_64/aarch64
+and macOS x86_64/arm64. Cargo registry and package-manager installation are not
+claimed until they are published and maintained.
 
 ## Data correctness
 
@@ -206,13 +206,13 @@ The independent-source checks and pinned-source audit are recorded in
 
 ## Contributing
 
-The calendar-data contract must be settled before conversion, rendering, or
-status-bar patches can be accepted. Contribution instructions, issue templates,
-a code of conduct, and a security policy will be added before the first public
-release.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, focused pull requests, and the
+extra evidence required for calendar-data corrections. Community expectations
+are in [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md); private vulnerability reporting
+is described in [SECURITY.md](SECURITY.md).
 
 ## License
 
-The intended distribution license is Apache-2.0, subject to confirmation when
-the calendar dataset is selected. Third-party calendar data will retain its
-required attribution and license notices.
+Patro is licensed under [Apache-2.0](LICENSE). The normalized MIT-licensed
+calendar data retains its required attribution and notice in
+[THIRD_PARTY.md](THIRD_PARTY.md).
