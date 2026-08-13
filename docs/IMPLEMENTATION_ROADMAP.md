@@ -1,6 +1,6 @@
 # Patro Implementation Roadmap
 
-**Status:** R6 complete; R7 (status-bar integration examples) is next
+**Status:** R7 complete; R8 (independent data review) is next
 **Product contract:** [PRODUCT_SPEC.md](PRODUCT_SPEC.md)
 **Implementation:** Rust 2024, single Cargo package, one-shot CLI
 **Last reviewed:** 2026-08-13
@@ -394,6 +394,10 @@ Tests parse the Waybar JSON, assert its one-line protocol, reject ANSI from
 plain output, and run every documented invocation from `PATH` rather than a
 developer-specific absolute path.
 
+**Completed for R7.** The repository now includes Waybar, Polybar, i3blocks,
+tmux, and SketchyBar examples. Tests parse the Waybar file, validate the shell
+wrapper, and run each distinct status command through a test-local `PATH`.
+
 ## 10. Phase 5 — open-source and release readiness
 
 Add the public-project baseline before the first tagged release:
@@ -479,9 +483,10 @@ every slice.
 
 ## 13. Immediate next action
 
-R6 is complete. Start R7 by adding copyable Waybar, Polybar, i3blocks, tmux,
-and SketchyBar examples. Test every documented command from `PATH` and keep
-configuration snippets out of the binary's protocol implementation.
+R7 is complete. Start R8 by independently checking representative calendar
+dates and the table provenance against sources other than the normalized runtime
+table. Record source identity and verification results without vendoring source
+repositories or machine-local audit inputs.
 
 The `patro` package name was not present in the crates.io sparse index during a
 2026-08-13 check. That is not a reservation; recheck immediately before the

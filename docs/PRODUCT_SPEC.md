@@ -943,7 +943,7 @@ supported width without color.
 ### Milestone 4: Status bars
 
 - Implement stable text and Waybar JSON output. **Completed in R6.**
-- Add and test all integration files.
+- Add and test all integration files. **Completed in R7.**
 - Confirm one-minute polling has negligible overhead.
 
 **Exit condition:** Waybar, Polybar, and i3blocks/i3bar examples work by copying

@@ -93,12 +93,14 @@ The default status text is intentionally portable:
 
 ## Status-bar integrations
 
-Patro will treat Waybar, Polybar, and i3blocks/i3bar as equal first-class
-integrations.
+Patro ships copyable examples for Waybar, Polybar, i3blocks/i3bar, tmux, and
+SketchyBar in [`integrations/`](integrations). Each invokes `patro` through
+`PATH`, so no example contains a machine-specific binary path.
 
 ### Waybar
 
-Waybar uses a dedicated JSON output mode:
+[`integrations/waybar.jsonc`](integrations/waybar.jsonc) uses the dedicated JSON
+output mode:
 
 ```jsonc
 "custom/patro": {
@@ -110,7 +112,8 @@ Waybar uses a dedicated JSON output mode:
 
 ### Polybar
 
-Polybar consumes the default plain-text output:
+[`integrations/polybar.ini`](integrations/polybar.ini) consumes the default
+plain-text output:
 
 ```ini
 [module/patro]
@@ -121,7 +124,8 @@ interval = 60
 
 ### i3blocks and i3bar
 
-i3bar normally receives custom command output through i3blocks:
+i3bar normally receives custom command output through i3blocks. Copy
+[`integrations/i3blocks.conf`](integrations/i3blocks.conf):
 
 ```ini
 [patro]
@@ -134,13 +138,17 @@ Patro composable with network, battery, audio, and other blocks.
 
 ### tmux
 
+[`integrations/tmux.conf`](integrations/tmux.conf) includes:
+
 ```tmux
 set -g status-right '#(patro status) | %H:%M'
 ```
 
 ### SketchyBar
 
-The same plain output can be assigned to a SketchyBar label from a small plugin:
+The same plain output can be assigned to a SketchyBar label with
+[`integrations/sketchybar.sh`](integrations/sketchybar.sh). Make the copied
+script executable before configuring it as a plugin:
 
 ```sh
 #!/bin/sh
