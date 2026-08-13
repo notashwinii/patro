@@ -1,7 +1,22 @@
-use chrono::{Local, NaiveDate};
-use clap::{Parser, Subcommand};
+use std::{
+    error::Error,
+    fmt,
+    io::{self, IsTerminal},
+};
 
-use crate::{calendar::MonthView, date, render};
+use chrono::{Local, NaiveDate};
+use clap::{Parser, Subcommand, ValueEnum};
+use terminal_size::{Width, terminal_size_of};
+
+use crate::{
+    calendar::MonthView,
+    date,
+    render::{self, BsDigits, RenderOptions},
+};
+
+const DEFAULT_TERMINAL_WIDTH: usize = 80;
+const MINIMUM_COMPACT_WIDTH: usize = 45;
+const MINIMUM_WIDE_WIDTH: usize = 71;
 
 #[derive(Debug, Parser)]
 #[command(
@@ -11,8 +26,41 @@ use crate::{calendar::MonthView, date, render};
     long_about = None
 )]
 pub(crate) struct Cli {
+    /// Control terminal styling. `auto` enables it only for an interactive stdout.
+    #[arg(long, value_enum, global = true, default_value_t = ColorMode::Auto)]
+    color: ColorMode,
+    /// Select the numeral system used for Bikram Sambat values.
+    #[arg(long, value_enum, global = true, default_value_t = DigitMode::Devanagari)]
+    digits: DigitMode,
     #[command(subcommand)]
     command: Option<Command>,
+}
+
+#[derive(Clone, Copy, Debug, ValueEnum)]
+enum ColorMode {
+    /// Use styling only when stdout is interactive and `NO_COLOR` is unset.
+    Auto,
+    /// Always emit ANSI styling, including when output is redirected.
+    Always,
+    /// Never emit ANSI styling.
+    Never,
+}
+
+#[derive(Clone, Copy, Debug, ValueEnum)]
+enum DigitMode {
+    /// Use Devanagari numerals for Bikram Sambat values.
+    Devanagari,
+    /// Use Latin numerals while retaining Nepali month names.
+    Latin,
+}
+
+impl From<DigitMode> for BsDigits {
+    fn from(mode: DigitMode) -> Self {
+        match mode {
+            DigitMode::Devanagari => Self::Devanagari,
+            DigitMode::Latin => Self::Latin,
+        }
+    }
 }
 
 #[derive(Debug, Subcommand)]
@@ -23,17 +71,93 @@ enum Command {
         #[arg(long, value_name = "YYYY-MM-DD")]
         date: Option<String>,
     },
+    /// Render a Bikram Sambat month with its paired Gregorian dates.
+    Cal {
+        /// Bikram Sambat year. Provide this together with `BS_MONTH`.
+        #[arg(value_name = "BS_YEAR")]
+        year: Option<i32>,
+        /// Bikram Sambat month from 1 (Baisakh) through 12 (Chaitra).
+        #[arg(value_name = "BS_MONTH")]
+        month: Option<u8>,
+        /// Use shorter Gregorian day labels in each calendar cell.
+        #[arg(long)]
+        compact: bool,
+        /// Assume this terminal width instead of detecting it.
+        #[arg(long, value_name = "COLUMNS")]
+        width: Option<u16>,
+        /// Mark this Gregorian date as today instead of the local date.
+        #[arg(long, value_name = "YYYY-MM-DD")]
+        today: Option<String>,
+    },
 }
 
-pub(crate) fn run() -> Result<(), date::DateError> {
-    let cli = Cli::parse();
+#[derive(Debug, Eq, PartialEq)]
+pub(crate) enum CliError {
+    Date(date::DateError),
+    IncompleteCalendarMonth,
+    TerminalTooNarrow { width: usize },
+}
 
-    match cli.command.unwrap_or(Command::Today { date: None }) {
-        Command::Today { date } => show_today(date.as_deref()),
+impl fmt::Display for CliError {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Date(error) => error.fmt(formatter),
+            Self::IncompleteCalendarMonth => {
+                write!(formatter, "provide both BS_YEAR and BS_MONTH, or neither")
+            }
+            Self::TerminalTooNarrow { width } => write!(
+                formatter,
+                "terminal width {width} is too narrow for a calendar; Patro requires at least {MINIMUM_COMPACT_WIDTH} columns"
+            ),
+        }
     }
 }
 
-fn show_today(requested_date: Option<&str>) -> Result<(), date::DateError> {
+impl Error for CliError {
+    fn source(&self) -> Option<&(dyn Error + 'static)> {
+        match self {
+            Self::Date(error) => Some(error),
+            Self::IncompleteCalendarMonth | Self::TerminalTooNarrow { .. } => None,
+        }
+    }
+}
+
+impl From<date::DateError> for CliError {
+    fn from(error: date::DateError) -> Self {
+        Self::Date(error)
+    }
+}
+
+pub(crate) fn run() -> Result<(), CliError> {
+    let cli = Cli::parse();
+    let color_enabled = color_enabled(cli.color);
+    let digits = cli.digits.into();
+
+    match cli.command.unwrap_or(Command::Today { date: None }) {
+        Command::Today { date } => show_today(date.as_deref(), color_enabled, digits),
+        Command::Cal {
+            year,
+            month,
+            compact,
+            width,
+            today,
+        } => show_calendar(
+            year,
+            month,
+            compact,
+            width,
+            today.as_deref(),
+            color_enabled,
+            digits,
+        ),
+    }
+}
+
+fn show_today(
+    requested_date: Option<&str>,
+    color_enabled: bool,
+    digits: BsDigits,
+) -> Result<(), CliError> {
     let ad_date = match requested_date {
         Some(value) => parse_date(value)?,
         None => local_today(),
@@ -46,7 +170,42 @@ fn show_today(requested_date: Option<&str>) -> Result<(), date::DateError> {
 
     debug_assert_eq!(date::bs_to_ad(bs_date), ad_date);
 
-    print!("{}", render::today(today_cell));
+    print!(
+        "{}",
+        render::today(today_cell, RenderOptions::new(false, color_enabled, digits))
+    );
+    Ok(())
+}
+
+fn show_calendar(
+    requested_year: Option<i32>,
+    requested_month: Option<u8>,
+    compact: bool,
+    requested_width: Option<u16>,
+    requested_today: Option<&str>,
+    color_enabled: bool,
+    digits: BsDigits,
+) -> Result<(), CliError> {
+    let today = requested_today.map_or_else(|| Ok(local_today()), parse_date)?;
+    let (bs_year, bs_month) = match (requested_year, requested_month) {
+        (Some(year), Some(month)) => (year, month),
+        (None, None) => {
+            let current_bs_date = date::ad_to_bs(today)?;
+            (current_bs_date.year(), current_bs_date.month())
+        }
+        _ => return Err(CliError::IncompleteCalendarMonth),
+    };
+    let month_view = MonthView::new(bs_year, bs_month, today)?;
+    let columns = terminal_columns(requested_width);
+    let compact = compact_for_width(columns, compact)?;
+
+    print!(
+        "{}",
+        render::month(
+            &month_view,
+            RenderOptions::new(compact, color_enabled, digits)
+        )
+    );
     Ok(())
 }
 
@@ -57,4 +216,70 @@ fn local_today() -> NaiveDate {
 fn parse_date(value: &str) -> Result<NaiveDate, date::DateError> {
     NaiveDate::parse_from_str(value, "%Y-%m-%d")
         .map_err(|_| date::DateError::InvalidGregorianInput(value.to_owned()))
+}
+
+fn terminal_columns(requested_width: Option<u16>) -> usize {
+    requested_width.map_or_else(
+        || {
+            if io::stdout().is_terminal() {
+                terminal_size_of(io::stdout())
+                    .map_or(DEFAULT_TERMINAL_WIDTH, |(Width(width), _)| {
+                        usize::from(width)
+                    })
+            } else {
+                DEFAULT_TERMINAL_WIDTH
+            }
+        },
+        usize::from,
+    )
+}
+
+fn compact_for_width(width: usize, explicitly_compact: bool) -> Result<bool, CliError> {
+    if width < MINIMUM_COMPACT_WIDTH {
+        return Err(CliError::TerminalTooNarrow { width });
+    }
+
+    Ok(explicitly_compact || width < MINIMUM_WIDE_WIDTH)
+}
+
+fn color_enabled(mode: ColorMode) -> bool {
+    color_enabled_for(
+        mode,
+        io::stdout().is_terminal(),
+        std::env::var_os("NO_COLOR").is_some(),
+    )
+}
+
+const fn color_enabled_for(
+    mode: ColorMode,
+    stdout_is_terminal: bool,
+    no_color_is_set: bool,
+) -> bool {
+    match mode {
+        ColorMode::Auto => stdout_is_terminal && !no_color_is_set,
+        ColorMode::Always => true,
+        ColorMode::Never => false,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{ColorMode, color_enabled_for, compact_for_width};
+
+    #[test]
+    fn automatic_color_respects_interactivity_and_no_color() {
+        assert!(color_enabled_for(ColorMode::Auto, true, false));
+        assert!(!color_enabled_for(ColorMode::Auto, false, false));
+        assert!(!color_enabled_for(ColorMode::Auto, true, true));
+        assert!(color_enabled_for(ColorMode::Always, false, true));
+        assert!(!color_enabled_for(ColorMode::Never, true, false));
+    }
+
+    #[test]
+    fn layout_selection_is_deterministic_at_each_width_boundary() {
+        assert_eq!(compact_for_width(71, false), Ok(false));
+        assert_eq!(compact_for_width(70, false), Ok(true));
+        assert_eq!(compact_for_width(80, true), Ok(true));
+        assert!(compact_for_width(44, true).is_err());
+    }
 }
