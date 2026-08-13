@@ -1,6 +1,6 @@
 # Patro Implementation Roadmap
 
-**Status:** R4 complete; R5 (final command defaults and CLI contract) is next
+**Status:** R5 complete; R6 (text and Waybar status outputs) is next
 **Product contract:** [PRODUCT_SPEC.md](PRODUCT_SPEC.md)
 **Implementation:** Rust 2024, single Cargo package, one-shot CLI
 **Last reviewed:** 2026-08-13
@@ -355,6 +355,12 @@ patro status [--output text|waybar]
 
 ### 9.1 CLI contract
 
+**Completed for R5.** Bare `patro` delegates to the current-month calendar
+path used by `patro cal`; `patro today` remains the concise dual-date summary.
+The shared `CalendarArguments` type keeps the default and explicit calendar
+paths on the same validation and rendering contract. Integration tests assert
+that bare `patro` emits a readable calendar grid.
+
 - Successful data goes to stdout.
 - Diagnostics go to stderr.
 - Every successful output is newline-terminated.
@@ -467,11 +473,10 @@ every slice.
 
 ## 13. Immediate next action
 
-R1 is complete. Start R2 by building a presentation-neutral `MonthView` from
-the existing converter, then use it to render `patro cal`. Do not add
-status-bar output yet: it should reuse the same converted date model after the
-calendar view is stable. Complete independent data review before publishing a
-public release.
+R5 is complete. Start R6 by adding a presentation-neutral status formatter for
+one-line plain text and Waybar JSON. It should reuse the existing date and
+rendering models, avoid ANSI entirely, and have deterministic protocol tests
+before integration examples are added in R7.
 
 The `patro` package name was not present in the crates.io sparse index during a
 2026-08-13 check. That is not a reservation; recheck immediately before the

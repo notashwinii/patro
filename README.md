@@ -31,10 +31,10 @@ equivalent appears directly underneath.
 ## Current command
 
 ```console
-# Current dual date
+# Current dual calendar
 patro
 
-# Explicitly show the current dual date
+# Concise current dual-date summary
 patro today
 
 # Render a particular Gregorian date (useful in scripts and bug reports)
@@ -62,15 +62,18 @@ patro --color never cal 2083 4
 patro --digits latin cal 2083 4
 ```
 
-The default command is equivalent to `patro today`. It uses the host's local
-calendar date; conversion itself is pure and never reads the clock.
+The default command is equivalent to `patro cal`: it renders the current BS
+month and marks today. `patro today` keeps the concise dual-date summary useful
+in shell prompts and scripts. Both use the host's local calendar date;
+conversion itself is pure and never reads the clock.
 
-`patro cal` renders wide output at 71 columns or more and compact output from
-45 through 70 columns. It reports an error below 45 columns. Width is detected
-from interactive stdout; redirected output uses a deterministic 80-column wide
-layout unless `--width` is supplied. `--color auto` styles only interactive
-stdout and respects `NO_COLOR`; `--color always` intentionally overrides it.
-`--digits latin` retains Nepali month names while using Latin BS digits.
+`patro` and `patro cal` render wide output at 71 columns or more and compact
+output from 45 through 70 columns. They report an error below 45 columns. Width
+is detected from interactive stdout; redirected output uses a deterministic
+80-column wide layout unless `--width` is supplied. `--color auto` styles only
+interactive stdout and respects `NO_COLOR`; `--color always` intentionally
+overrides it. `--digits latin` retains Nepali month names while using Latin BS
+digits.
 
 ## Planned commands
 

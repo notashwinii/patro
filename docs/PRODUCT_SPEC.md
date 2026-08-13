@@ -105,10 +105,15 @@ Global presentation options:
 ```text
 --color auto|always|never
 --digits devanagari|latin
---compact
---width <COLUMNS>
 --help
 --version
+```
+
+Calendar options, available on `patro cal`:
+
+```text
+--compact
+--width <COLUMNS>
 ```
 
 `--width` exists for deterministic rendering, screenshots, tests, and terminals
