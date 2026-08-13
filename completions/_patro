@@ -1,0 +1,42 @@
+#compdef patro
+
+_patro() {
+  local -a commands
+  commands=(
+    'today:Show today’s dual date'
+    'cal:Render a dual-calendar month'
+    'status:Show status-bar output'
+  )
+
+  _arguments -s \
+    '--color[Control terminal styling]:mode:(auto always never)' \
+    '--digits[Select BS numerals]:digits:(devanagari latin)' \
+    '1:command:->command' \
+    '*::argument:->argument'
+
+  case $state in
+    command)
+      _describe -t commands command commands
+      ;;
+    argument)
+      case $words[2] in
+        today)
+          _arguments '--date[Use a Gregorian date]:date:'
+          ;;
+        cal)
+          _arguments \
+            '--compact[Use compact AD dates]' \
+            '--width[Assume terminal width]:columns:' \
+            '--today[Mark a Gregorian date]:date:' \
+            '1:BS year:' \
+            '2:BS month:'
+          ;;
+        status)
+          _arguments '--output[Select status protocol]:format:(text waybar)'
+          ;;
+      esac
+      ;;
+  esac
+}
+
+_patro "$@"

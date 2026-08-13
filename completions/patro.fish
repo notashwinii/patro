@@ -1,0 +1,11 @@
+complete -c patro -f
+complete -c patro -n '__fish_use_subcommand' -a today -d 'Show today’s dual date'
+complete -c patro -n '__fish_use_subcommand' -a cal -d 'Render a dual-calendar month'
+complete -c patro -n '__fish_use_subcommand' -a status -d 'Show status-bar output'
+complete -c patro -l color -a 'auto always never' -d 'Control terminal styling'
+complete -c patro -l digits -a 'devanagari latin' -d 'Select BS numerals'
+complete -c patro -n '__fish_seen_subcommand_from today' -l date -d 'Use a Gregorian date'
+complete -c patro -n '__fish_seen_subcommand_from cal' -l compact -d 'Use compact AD dates'
+complete -c patro -n '__fish_seen_subcommand_from cal' -l width -d 'Assume terminal width'
+complete -c patro -n '__fish_seen_subcommand_from cal' -l today -d 'Mark a Gregorian date'
+complete -c patro -n '__fish_seen_subcommand_from status' -l output -a 'text waybar' -d 'Select status protocol'

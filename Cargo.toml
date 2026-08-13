@@ -5,8 +5,30 @@ edition = "2024"
 rust-version = "1.85"
 description = "A dual Bikram Sambat and Gregorian calendar for Unix terminals and status bars."
 readme = "README.md"
+license = "Apache-2.0"
 keywords = ["calendar", "bikram-sambat", "nepal", "terminal", "status-bar"]
 categories = ["command-line-utilities"]
+include = [
+    "src/**",
+    "tests/**",
+    "scripts/**",
+    "integrations/**",
+    "completions/**",
+    "man/**",
+    "docs/**",
+    "Cargo.toml",
+    "Cargo.lock",
+    "README.md",
+    "LICENSE",
+    "THIRD_PARTY.md",
+    "CHANGELOG.md",
+    "CONTRIBUTING.md",
+    "CODE_OF_CONDUCT.md",
+    "SECURITY.md",
+    "deny.toml",
+    "rust-toolchain.toml",
+    "rustfmt.toml",
+]
 
 [dependencies]
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
