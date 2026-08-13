@@ -9,38 +9,44 @@ small:
 1. render a readable dual calendar in the terminal; and
 2. provide stable output for desktop status bars.
 
-Patro is in early implementation. The current bootstrap intentionally provides
-only `--help` and `--version`; it does not yet render a calendar or status-bar
-date. The commands and installation methods below describe the intended first
-release.
+Patro is in early implementation. It currently renders a readable dual-date
+summary; the month grid and status-bar formats follow in later milestones.
 
 Project documentation:
 
 - [Product and engineering specification](docs/PRODUCT_SPEC.md)
 - [Implementation roadmap](docs/IMPLEMENTATION_ROADMAP.md)
 
-## Planned terminal experience
+## Current terminal experience
 
 ```text
-  श्रावण २०८३ · Shrawan 2083                         Jul–Aug 2026
-
-  SUN       MON       TUE       WED       THU       FRI       SAT
-  ───────────────────────────────────────────────────────────────
-   २४        २५        २६        २७       ●२८        २९        ३०
-  Aug 09    Aug 10    Aug 11    Aug 12    Aug 13    Aug 14    Aug 15
+  श्रावण २८, २०८३
+  Shrawan 28, 2083 · Thursday, 13 August 2026
 ```
 
-BS dates are visually primary. Their corresponding Gregorian dates appear
-directly underneath. The current date remains identifiable when color is
-disabled.
+BS dates are visually primary and use Devanagari digits. Their Gregorian
+equivalent appears directly underneath.
+
+## Current command
+
+```console
+# Current dual date
+patro
+
+# Explicitly show the current dual date
+patro today
+
+# Render a particular Gregorian date (useful in scripts and bug reports)
+patro today --date 2026-08-13
+```
+
+The default command is equivalent to `patro today`. It uses the host's local
+calendar date; conversion itself is pure and never reads the clock.
 
 ## Planned commands
 
 ```console
-# Current dual calendar
-patro
-
-# Explicit calendar command
+# Current dual calendar month
 patro cal
 
 # A specific BS month
@@ -53,7 +59,7 @@ patro status
 patro status --output waybar
 ```
 
-The default status text is intentionally portable:
+The planned default status text is intentionally portable:
 
 ```text
 २८ श्रावण · Aug 13
@@ -151,17 +157,18 @@ that package is maintained and tested.
 
 ## Data correctness
 
-BS conversion requires a year-by-year table of month lengths. Existing open
-source datasets are useful but do not agree in every historical row. Patro will
-therefore publish:
+BS conversion requires a year-by-year table of month lengths. Patro's first
+converter supports BS 1970–2100, anchored at BS 1970-01-01 = AD 1913-04-13.
+The compact runtime table is part of the product code in
+[`src/calendar/data.rs`](src/calendar/data.rs); it was normalized from the
+MIT-licensed [`skshetry/bscal`](https://github.com/skshetry/bscal) lookup table
+at commit `ecdbd6925391c369497e27d7c9722e73f7ac77e1` (verified SHA-256:
+`707cb62fa7df8f880d246c9d5ab8a313ac57385005a0e5222913c7d634f6c955`).
 
-- the exact source of every included year;
-- the verified BS/AD anchor date;
-- the inclusive supported BS and AD ranges;
-- a machine-readable source dataset; and
-- exhaustive conversion and continuity tests.
-
-Correctness work is the first implementation milestone.
+The conversion core exhaustively round-trips every supported BS date, rejects
+invalid dates instead of normalizing them, and documents its supported range.
+Independent provenance review remains a release requirement before the first
+public package.
 
 ## Contributing
 
