@@ -1,7 +1,7 @@
 use chrono::{Local, NaiveDate};
 use clap::{Parser, Subcommand};
 
-use crate::{date, render};
+use crate::{calendar::MonthView, date, render};
 
 #[derive(Debug, Parser)]
 #[command(
@@ -39,10 +39,14 @@ fn show_today(requested_date: Option<&str>) -> Result<(), date::DateError> {
         None => local_today(),
     };
     let bs_date = date::ad_to_bs(ad_date)?;
+    let month_view = MonthView::new(bs_date.year(), bs_date.month(), ad_date)?;
+    let today_cell = month_view
+        .today()
+        .expect("the converted local date belongs to its generated BS month");
 
     debug_assert_eq!(date::bs_to_ad(bs_date), ad_date);
 
-    print!("{}", render::today(ad_date, bs_date));
+    print!("{}", render::today(today_cell));
     Ok(())
 }
 

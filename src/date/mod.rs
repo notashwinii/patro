@@ -22,7 +22,7 @@ pub(crate) struct BsDate {
 impl BsDate {
     /// Creates a BS date after validating the year, month, and real month length.
     pub(crate) fn new(year: i32, month: u8, day: u8) -> Result<Self, DateError> {
-        let month_length = month_length(year, month)?;
+        let month_length = days_in_month(year, month)?;
 
         if day == 0 || day > month_length {
             return Err(DateError::InvalidBsDay {
@@ -197,7 +197,8 @@ fn month_index(month: u8) -> Result<usize, DateError> {
     Ok(usize::from(month - 1))
 }
 
-fn month_length(year: i32, month: u8) -> Result<u8, DateError> {
+/// Returns the real length of a supported BS month.
+pub(crate) fn days_in_month(year: i32, month: u8) -> Result<u8, DateError> {
     let year_index = year_index(year)?;
     let month_index = month_index(month).map_err(|_| DateError::InvalidBsMonth { year, month })?;
     Ok(MONTH_LENGTHS[year_index][month_index])

@@ -1,8 +1,8 @@
 //! Terminal layout and semantic style rendering.
 
-use chrono::{Datelike, NaiveDate, Weekday};
+use chrono::{Datelike, Weekday};
 
-use crate::date::{self, BsDate};
+use crate::{calendar::CalendarCell, date};
 
 const GREGORIAN_MONTH_NAMES: [&str; 12] = [
     "January",
@@ -30,20 +30,20 @@ const WEEKDAY_NAMES: [&str; 7] = [
 ];
 
 /// Renders one readable, dual-calendar date summary without terminal styling.
-pub(crate) fn today(ad_date: NaiveDate, bs_date: BsDate) -> String {
-    let bs_month_ne = date::month_name_ne(bs_date.month()).expect("BsDate month is valid");
-    let bs_month_en = date::month_name_en(bs_date.month()).expect("BsDate month is valid");
-    let weekday = WEEKDAY_NAMES[weekday_index(ad_date.weekday())];
-    let ad_month = GREGORIAN_MONTH_NAMES[(ad_date.month() - 1) as usize];
+pub(crate) fn today(cell: &CalendarCell) -> String {
+    let bs_month_ne = date::month_name_ne(cell.bs_date.month()).expect("BsDate month is valid");
+    let bs_month_en = date::month_name_en(cell.bs_date.month()).expect("BsDate month is valid");
+    let weekday = WEEKDAY_NAMES[weekday_index(cell.ad_date.weekday())];
+    let ad_month = GREGORIAN_MONTH_NAMES[(cell.ad_date.month() - 1) as usize];
 
     format!(
         "  {bs_month_ne} {}, {}\n  {bs_month_en} {}, {} · {weekday}, {} {ad_month} {}\n",
-        devanagari(bs_date.day()),
-        devanagari(bs_date.year()),
-        bs_date.day(),
-        bs_date.year(),
-        ad_date.day(),
-        ad_date.year(),
+        devanagari(cell.bs_date.day()),
+        devanagari(cell.bs_date.year()),
+        cell.bs_date.day(),
+        cell.bs_date.year(),
+        cell.ad_date.day(),
+        cell.ad_date.year(),
     )
 }
 
@@ -81,18 +81,18 @@ const fn weekday_index(weekday: Weekday) -> usize {
 
 #[cfg(test)]
 mod tests {
-    use chrono::NaiveDate;
-
     use super::today;
-    use crate::date::BsDate;
+    use crate::calendar::MonthView;
+    use chrono::NaiveDate;
 
     #[test]
     fn renders_a_readable_dual_date() {
         let ad_date = NaiveDate::from_ymd_opt(2026, 8, 13).expect("test date is valid");
-        let bs_date = BsDate::new(2083, 4, 28).expect("test date is valid");
+        let view = MonthView::new(2083, 4, ad_date).expect("test month is valid");
+        let cell = view.today().expect("test date is in the test month");
 
         assert_eq!(
-            today(ad_date, bs_date),
+            today(cell),
             "  श्रावण २८, २०८३\n  Shrawan 28, 2083 · Thursday, 13 August 2026\n"
         );
     }
