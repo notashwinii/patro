@@ -914,9 +914,10 @@ and independently sourced golden dates establish factual correctness.
 
 ### Milestone 2: Calendar model
 
-- Build `MonthView` without terminal formatting.
-- Handle Gregorian boundaries.
-- Inject today's date for deterministic tests.
+- Build `MonthView` without terminal formatting. **Completed in R2.**
+- Handle Gregorian boundaries. **Covered by month-model tests.**
+- Inject today's date for deterministic tests. **The builder receives it as an
+  explicit argument.**
 
 **Exit condition:** model tests prove every cell and mapping is correct.
 

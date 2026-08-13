@@ -1,6 +1,6 @@
 # Patro Implementation Roadmap
 
-**Status:** R1 complete; R2 (calendar model and month renderer) is next
+**Status:** R2 complete; R3 (readable `patro cal` renderer) is next
 **Product contract:** [PRODUCT_SPEC.md](PRODUCT_SPEC.md)
 **Implementation:** Rust 2024, single Cargo package, one-shot CLI
 **Last reviewed:** 2026-08-13
@@ -276,7 +276,8 @@ release gates. Round trips prove internal consistency, not factual correctness.
 
 ## 7. Phase 2 — calendar model
 
-Create a presentation-neutral `MonthView` containing:
+**Completed for the second product slice.** `MonthView` now provides a
+presentation-neutral view containing:
 
 - the BS year and month;
 - Gregorian start and end dates;
@@ -285,11 +286,12 @@ Create a presentation-neutral `MonthView` containing:
 - an explicit `is_today` flag.
 
 The builder accepts the selected BS month and an injected Gregorian `today`.
-It never reads the clock.
+It never reads the clock. `patro today` now uses its marked cell, so the model
+is exercised by the installed command instead of existing only for tests.
 
-The gate requires tests for first-day placement, five- and six-row months,
-Gregorian month/year transitions, increasing dates, exactly-once BS days, and
-the today marker both inside and outside the selected month.
+Tests cover first-day placement, five- and six-row months, Gregorian month/year
+transitions, increasing dates, exactly-once BS days, invalid month rejection,
+and the today marker both inside and outside the selected month.
 
 ## 8. Phase 3 — readable terminal renderer
 
