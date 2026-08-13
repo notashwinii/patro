@@ -350,53 +350,33 @@ The BS civil calendar has year-specific month lengths. Implementations reviewed
 for this project use lookup data anchored to a known Gregorian date rather than
 assuming a simple repeating leap-year rule.
 
-The reviewed datasets are not identical. For example, the checked-in 1975 row
-in `medic/bikram-sambat` differs from the row in `skshetry/bscal`. Therefore:
+The initial product table is normalized from the MIT-licensed
+[`skshetry/bscal`](https://github.com/skshetry/bscal) lookup table at commit
+`ecdbd6925391c369497e27d7c9722e73f7ac77e1`. It covers BS 1970–2100 and uses
+the anchor BS 1970-01-01 = AD 1913-04-13. The source lookup file's SHA-256 is
+`707cb62fa7df8f880d246c9d5ab8a313ac57385005a0e5222913c7d634f6c955`.
 
-- no existing dataset is accepted solely because it is popular;
-- round-trip conversion is necessary but does not prove correctness;
-- disagreements must be recorded and resolved; and
-- the shipped range is determined by verified data, not by a marketing target.
+The project does not vendor third-party source repositories, candidate inputs,
+or audit tooling. Patro contains only the compact normalized runtime table it
+uses. Round-trip tests prove internal consistency, not factual correctness, so
+independent provenance review remains a release requirement.
 
-### 9.2 Source files
+### 9.2 Runtime table and provenance
 
-The repository will contain:
+[`src/calendar/data.rs`](../src/calendar/data.rs) is the source of the compact
+runtime table. Its module documentation records the selected source, immutable
+commit, source-file hash, license, supported BS range, and anchor. The README
+repeats this information for users without adding third-party inputs to the
+repository.
 
-```text
-data/calendar_bs.csv
-data/manifest.toml
-data/SOURCES.md
-```
+### 9.3 Compile-time validation
 
-`calendar_bs.csv` is the machine-readable source of month lengths.
+The table is a fixed Rust array rather than a runtime-parsed data file. Its
+compile-time checks reject month lengths outside 29 through 32 days and years
+whose total is outside 365 through 366 days. The array dimensions enforce the
+inclusive, continuous BS 1970–2100 range and exactly 12 months per year.
 
-`manifest.toml` is the machine-readable provenance contract. It records the
-dataset version, supported range, chosen anchor pair, source identifiers,
-retrieval dates, and source-license identifiers so the build can validate them
-without parsing prose.
-
-`SOURCES.md` records:
-
-- the source of each covered year or range;
-- source URLs and retrieval dates;
-- source licenses;
-- the chosen BS/AD anchor pair and evidence;
-- known disagreements and how they were resolved;
-- the inclusive supported BS and AD ranges; and
-- the process for proposing corrections.
-
-### 9.3 Build-time validation
-
-A build step converts CSV rows into Rust constants. It must fail when:
-
-- years are missing, duplicated, or out of order;
-- a year does not contain exactly 12 months;
-- a month length is outside the accepted range 29 through 32;
-- a year total is invalid;
-- required provenance metadata is absent; or
-- the anchor lies outside the dataset.
-
-No JSON or CSV parsing occurs during normal command startup.
+No JSON, CSV, or TOML parsing occurs during build or command startup.
 
 ### 9.4 Correction policy
 
@@ -572,10 +552,6 @@ patro/
 │   └── workflows/
 │       ├── ci.yml
 │       └── release.yml
-├── data/
-│   ├── calendar_bs.csv
-│   ├── manifest.toml
-│   └── SOURCES.md
 ├── docs/
 │   ├── IMPLEMENTATION_ROADMAP.md
 │   ├── PRODUCT_SPEC.md
@@ -589,14 +565,13 @@ patro/
 ├── src/
 │   ├── main.rs
 │   ├── cli.rs
-│   ├── date/
-│   │   ├── mod.rs
-│   │   ├── data.rs
-│   │   └── convert.rs
 │   ├── calendar/
-│   │   ├── mod.rs
-│   │   ├── model.rs
-│   │   └── render.rs
+│   │   ├── data.rs
+│   │   └── mod.rs
+│   ├── date/
+│   │   └── mod.rs
+│   ├── render/
+│   │   └── mod.rs
 │   ├── numerals.rs
 │   ├── status.rs
 │   └── style.rs
@@ -917,11 +892,12 @@ README examples must:
 
 ### Milestone 0: Data contract
 
-- Compare candidate datasets programmatically.
-- Record every disagreement.
-- Select the supported source and range.
-- Verify the anchor and known date pairs.
-- Add data validation and provenance documentation.
+- Select the supported source, range, and anchor.
+- Normalize the runtime table without vendoring upstream source code or inputs.
+- Validate table shape and month lengths at compile time.
+- Record source commit, source-file hash, and license beside the product table.
+- Before v1.0, add independently sourced golden dates and complete provenance
+  review.
 
 **Exit condition:** conversion data is reviewable, licensed, continuous, and
 independently testable.
@@ -929,12 +905,12 @@ independently testable.
 ### Milestone 1: Conversion core
 
 - Create the Rust package.
-- Generate constants from the validated data.
 - Implement `BsDate` and both conversion directions.
-- Add exhaustive and golden tests.
+- Add exhaustive round-trip, boundary, and invalid-input tests.
+- Expose a readable `patro today` dual-date summary.
 
-**Exit condition:** every supported date passes correctness, continuity, and
-round-trip tests.
+**Exit condition:** every supported date passes continuity and round-trip tests,
+and independently sourced golden dates establish factual correctness.
 
 ### Milestone 2: Calendar model
 
