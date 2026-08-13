@@ -68,6 +68,65 @@ fn today_renders_a_specific_dual_date() {
 }
 
 #[test]
+fn status_emits_one_ansi_free_plain_text_line() {
+    let output = run_command(patro_command().args(["--color", "always", "status"]));
+
+    assert!(output.status.success());
+    assert!(output.stderr.is_empty());
+
+    let stdout = String::from_utf8(output.stdout).expect("status output should be UTF-8");
+    assert!(stdout.ends_with('\n'));
+    assert_eq!(stdout.lines().count(), 1);
+    assert!(stdout.contains('·'));
+    assert!(!stdout.contains('\u{1b}'));
+}
+
+#[test]
+fn explicit_text_status_uses_the_plain_protocol() {
+    let output = run_command(patro_command().args(["status", "--output", "text"]));
+
+    assert!(output.status.success());
+    assert!(output.stderr.is_empty());
+
+    let stdout = String::from_utf8(output.stdout).expect("status output should be UTF-8");
+    assert!(stdout.ends_with('\n'));
+    assert_eq!(stdout.lines().count(), 1);
+    assert!(stdout.contains('·'));
+    assert!(!stdout.contains('\u{1b}'));
+}
+
+#[test]
+fn status_waybar_emits_one_valid_json_object() {
+    let output = run_command(patro_command().args(["status", "--output", "waybar"]));
+
+    assert!(output.status.success());
+    assert!(output.stderr.is_empty());
+
+    let stdout = String::from_utf8(output.stdout).expect("Waybar output should be UTF-8");
+    assert!(stdout.ends_with('\n'));
+    assert_eq!(stdout.lines().count(), 1);
+    assert!(stdout.starts_with("{\"text\":"));
+
+    let payload: serde_json::Value =
+        serde_json::from_str(stdout.trim_end()).expect("Waybar output should be valid JSON");
+    let object = payload
+        .as_object()
+        .expect("Waybar payload should be an object");
+    assert_eq!(object.len(), 3);
+    assert_eq!(object["class"], "patro");
+    assert!(
+        object["text"]
+            .as_str()
+            .is_some_and(|text| text.contains('·'))
+    );
+    assert!(
+        object["tooltip"]
+            .as_str()
+            .is_some_and(|tooltip| tooltip.contains('\n'))
+    );
+}
+
+#[test]
 fn invalid_explicit_date_is_a_runtime_error() {
     let output = run_command(patro_command().args(["today", "--date", "2026-02-30"]));
 

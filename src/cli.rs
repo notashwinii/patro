@@ -11,7 +11,9 @@ use terminal_size::{Width, terminal_size_of};
 use crate::{
     calendar::MonthView,
     date,
-    render::{self, BsDigits, RenderOptions},
+    presentation::BsDigits,
+    render::{self, RenderOptions},
+    status::{self, StatusFormat},
 };
 
 const DEFAULT_TERMINAL_WIDTH: usize = 80;
@@ -54,11 +56,28 @@ enum DigitMode {
     Latin,
 }
 
+#[derive(Clone, Copy, Debug, ValueEnum)]
+enum StatusOutput {
+    /// Emit one plain text line for shell-friendly status bars.
+    Text,
+    /// Emit one compact JSON object for a Waybar custom module.
+    Waybar,
+}
+
 impl From<DigitMode> for BsDigits {
     fn from(mode: DigitMode) -> Self {
         match mode {
             DigitMode::Devanagari => Self::Devanagari,
             DigitMode::Latin => Self::Latin,
+        }
+    }
+}
+
+impl From<StatusOutput> for StatusFormat {
+    fn from(output: StatusOutput) -> Self {
+        match output {
+            StatusOutput::Text => Self::Text,
+            StatusOutput::Waybar => Self::Waybar,
         }
     }
 }
@@ -73,6 +92,12 @@ enum Command {
     },
     /// Render a Bikram Sambat month with its paired Gregorian dates.
     Cal(CalendarArguments),
+    /// Show a compact dual-date status payload.
+    Status {
+        /// Choose the protocol required by the status-bar consumer.
+        #[arg(long, value_enum, default_value_t = StatusOutput::Text)]
+        output: StatusOutput,
+    },
 }
 
 #[derive(Args, Debug)]
@@ -151,6 +176,7 @@ pub(crate) fn run() -> Result<(), CliError> {
     match cli.command {
         Some(Command::Today { date }) => show_today(date.as_deref(), color_enabled, digits),
         Some(Command::Cal(arguments)) => show_calendar(&arguments, color_enabled, digits),
+        Some(Command::Status { output }) => show_status(output.into(), digits),
         None => show_calendar(&CalendarArguments::current(), color_enabled, digits),
     }
 }
@@ -207,6 +233,14 @@ fn show_calendar(
             RenderOptions::new(compact, color_enabled, digits)
         )
     );
+    Ok(())
+}
+
+fn show_status(output: StatusFormat, digits: BsDigits) -> Result<(), CliError> {
+    let ad_date = local_today();
+    let bs_date = date::ad_to_bs(ad_date)?;
+
+    print!("{}", status::render(ad_date, bs_date, output, digits));
     Ok(())
 }
 
