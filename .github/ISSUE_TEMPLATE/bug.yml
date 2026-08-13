@@ -1,0 +1,26 @@
+name: Bug report
+description: Report incorrect behavior that is not a calendar-data correction.
+title: "bug: "
+labels: [bug]
+body:
+  - type: textarea
+    attributes:
+      label: What happened?
+      description: Include the command and the observed result.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Patro version
+      placeholder: patro --version
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Environment
+      description: Operating system, shell, and terminal details relevant to the issue.

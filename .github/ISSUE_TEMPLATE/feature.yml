@@ -1,0 +1,17 @@
+name: Feature request
+description: Suggest a focused improvement to Patro.
+title: "feat: "
+labels: [feature]
+body:
+  - type: textarea
+    attributes:
+      label: Problem
+      description: What user need is not met today?
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Proposed behavior
+      description: Include a command or output example where useful.
+    validations:
+      required: true

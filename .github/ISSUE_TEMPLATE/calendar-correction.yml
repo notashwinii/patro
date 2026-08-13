@@ -1,0 +1,27 @@
+name: Calendar data correction
+description: Report a BS-to-AD mapping that needs a source-backed correction.
+title: "data: "
+labels: [calendar-data]
+body:
+  - type: input
+    attributes:
+      label: Bikram Sambat date
+      placeholder: "2083-04-28"
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Gregorian date
+      placeholder: "2026-08-13"
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Expected mapping and source
+      description: Provide the expected mapping, a stable source URL or publication, and its date or edition. Screenshots alone are not sufficient.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Additional context
+      description: Explain the affected range or why the source is authoritative.
