@@ -1,0 +1,7 @@
+{
+  "custom/patro": {
+    "exec": "patro status --output waybar",
+    "return-type": "json",
+    "interval": 60
+  }
+}
