@@ -169,9 +169,12 @@ pub(crate) const MONTH_LENGTHS: [[u8; MONTHS_PER_YEAR]; YEAR_COUNT] = [
 pub(crate) const YEAR_START_OFFSETS: [u32; YEAR_COUNT + 1] = cumulative_year_days();
 pub(crate) const SUPPORTED_DAYS: u32 = YEAR_START_OFFSETS[YEAR_COUNT];
 
-const _: () = assert!(month_lengths_are_valid());
-
 const fn cumulative_year_days() -> [u32; YEAR_COUNT + 1] {
+    assert!(
+        month_lengths_are_valid(),
+        "BS calendar table contains invalid month lengths"
+    );
+
     let mut offsets = [0; YEAR_COUNT + 1];
     let mut year_index = 0;
 
