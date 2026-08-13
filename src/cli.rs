@@ -5,7 +5,7 @@ use std::{
 };
 
 use chrono::{Local, NaiveDate};
-use clap::{Parser, Subcommand, ValueEnum};
+use clap::{Args, Parser, Subcommand, ValueEnum};
 use terminal_size::{Width, terminal_size_of};
 
 use crate::{
@@ -72,23 +72,38 @@ enum Command {
         date: Option<String>,
     },
     /// Render a Bikram Sambat month with its paired Gregorian dates.
-    Cal {
-        /// Bikram Sambat year. Provide this together with `BS_MONTH`.
-        #[arg(value_name = "BS_YEAR")]
-        year: Option<i32>,
-        /// Bikram Sambat month from 1 (Baisakh) through 12 (Chaitra).
-        #[arg(value_name = "BS_MONTH")]
-        month: Option<u8>,
-        /// Use shorter Gregorian day labels in each calendar cell.
-        #[arg(long)]
-        compact: bool,
-        /// Assume this terminal width instead of detecting it.
-        #[arg(long, value_name = "COLUMNS")]
-        width: Option<u16>,
-        /// Mark this Gregorian date as today instead of the local date.
-        #[arg(long, value_name = "YYYY-MM-DD")]
-        today: Option<String>,
-    },
+    Cal(CalendarArguments),
+}
+
+#[derive(Args, Debug)]
+struct CalendarArguments {
+    /// Bikram Sambat year. Provide this together with `BS_MONTH`.
+    #[arg(value_name = "BS_YEAR")]
+    year: Option<i32>,
+    /// Bikram Sambat month from 1 (Baisakh) through 12 (Chaitra).
+    #[arg(value_name = "BS_MONTH")]
+    month: Option<u8>,
+    /// Use shorter Gregorian day labels in each calendar cell.
+    #[arg(long)]
+    compact: bool,
+    /// Assume this terminal width instead of detecting it.
+    #[arg(long, value_name = "COLUMNS")]
+    width: Option<u16>,
+    /// Mark this Gregorian date as today instead of the local date.
+    #[arg(long, value_name = "YYYY-MM-DD")]
+    today: Option<String>,
+}
+
+impl CalendarArguments {
+    const fn current() -> Self {
+        Self {
+            year: None,
+            month: None,
+            compact: false,
+            width: None,
+            today: None,
+        }
+    }
 }
 
 #[derive(Debug, Eq, PartialEq)]
@@ -133,23 +148,10 @@ pub(crate) fn run() -> Result<(), CliError> {
     let color_enabled = color_enabled(cli.color);
     let digits = cli.digits.into();
 
-    match cli.command.unwrap_or(Command::Today { date: None }) {
-        Command::Today { date } => show_today(date.as_deref(), color_enabled, digits),
-        Command::Cal {
-            year,
-            month,
-            compact,
-            width,
-            today,
-        } => show_calendar(
-            year,
-            month,
-            compact,
-            width,
-            today.as_deref(),
-            color_enabled,
-            digits,
-        ),
+    match cli.command {
+        Some(Command::Today { date }) => show_today(date.as_deref(), color_enabled, digits),
+        Some(Command::Cal(arguments)) => show_calendar(&arguments, color_enabled, digits),
+        None => show_calendar(&CalendarArguments::current(), color_enabled, digits),
     }
 }
 
@@ -178,16 +180,15 @@ fn show_today(
 }
 
 fn show_calendar(
-    requested_year: Option<i32>,
-    requested_month: Option<u8>,
-    compact: bool,
-    requested_width: Option<u16>,
-    requested_today: Option<&str>,
+    arguments: &CalendarArguments,
     color_enabled: bool,
     digits: BsDigits,
 ) -> Result<(), CliError> {
-    let today = requested_today.map_or_else(|| Ok(local_today()), parse_date)?;
-    let (bs_year, bs_month) = match (requested_year, requested_month) {
+    let today = arguments
+        .today
+        .as_deref()
+        .map_or_else(|| Ok(local_today()), parse_date)?;
+    let (bs_year, bs_month) = match (arguments.year, arguments.month) {
         (Some(year), Some(month)) => (year, month),
         (None, None) => {
             let current_bs_date = date::ad_to_bs(today)?;
@@ -196,8 +197,8 @@ fn show_calendar(
         _ => return Err(CliError::IncompleteCalendarMonth),
     };
     let month_view = MonthView::new(bs_year, bs_month, today)?;
-    let columns = terminal_columns(requested_width);
-    let compact = compact_for_width(columns, compact)?;
+    let columns = terminal_columns(arguments.width);
+    let compact = compact_for_width(columns, arguments.compact)?;
 
     print!(
         "{}",

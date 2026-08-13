@@ -43,12 +43,16 @@ fn invalid_arguments_fail_and_write_diagnostics_to_stderr() {
 }
 
 #[test]
-fn default_command_shows_the_local_dual_date() {
+fn default_command_renders_the_current_dual_month() {
     let output = run_command(&mut patro_command());
 
     assert!(output.status.success());
     assert!(output.stderr.is_empty());
-    assert!(!output.stdout.is_empty());
+
+    let stdout = String::from_utf8(output.stdout).expect("calendar output should be UTF-8");
+    assert!(stdout.contains("SUN"));
+    assert!(stdout.contains('─'));
+    assert!(stdout.lines().count() >= 10);
 }
 
 #[test]
