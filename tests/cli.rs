@@ -43,10 +43,35 @@ fn invalid_arguments_fail_and_write_diagnostics_to_stderr() {
 }
 
 #[test]
-fn default_command_is_quiet_until_calendar_data_is_approved() {
+fn default_command_shows_the_local_dual_date() {
     let output = run_command(&mut patro_command());
 
     assert!(output.status.success());
-    assert!(output.stdout.is_empty());
     assert!(output.stderr.is_empty());
+    assert!(!output.stdout.is_empty());
+}
+
+#[test]
+fn today_renders_a_specific_dual_date() {
+    let output = run_command(patro_command().args(["today", "--date", "2026-08-13"]));
+
+    assert!(output.status.success());
+    assert!(output.stderr.is_empty());
+    assert_eq!(
+        String::from_utf8(output.stdout).expect("date output should be UTF-8"),
+        "  श्रावण २८, २०८३\n  Shrawan 28, 2083 · Thursday, 13 August 2026\n"
+    );
+}
+
+#[test]
+fn invalid_explicit_date_is_a_runtime_error() {
+    let output = run_command(patro_command().args(["today", "--date", "2026-02-30"]));
+
+    assert!(!output.status.success());
+    assert!(output.stdout.is_empty());
+    assert!(
+        String::from_utf8(output.stderr)
+            .expect("error output should be UTF-8")
+            .contains("not a Gregorian date in YYYY-MM-DD form")
+    );
 }

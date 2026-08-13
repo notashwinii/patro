@@ -1,5 +1,7 @@
 //! Internal application modules for the Patro command-line interface.
 
+use std::process::ExitCode;
+
 mod calendar;
 mod cli;
 mod date;
@@ -7,6 +9,13 @@ mod render;
 mod status;
 
 /// Runs the command-line interface.
-pub fn run() {
-    cli::parse();
+#[must_use]
+pub fn run() -> ExitCode {
+    match cli::run() {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(error) => {
+            eprintln!("patro: {error}");
+            ExitCode::FAILURE
+        }
+    }
 }

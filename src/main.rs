@@ -1,3 +1,3 @@
-fn main() {
-    patro::run();
+fn main() -> std::process::ExitCode {
+    patro::run()
 }
