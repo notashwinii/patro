@@ -1,6 +1,6 @@
 # Patro Implementation Roadmap
 
-**Status:** R7 complete; R8 (independent data review) is next
+**Status:** R8 complete; R9 (public release readiness) is next
 **Product contract:** [PRODUCT_SPEC.md](PRODUCT_SPEC.md)
 **Implementation:** Rust 2024, single Cargo package, one-shot CLI
 **Last reviewed:** 2026-08-13
@@ -237,9 +237,12 @@ candidate data, report, or reconciliation tool. The table is the product data
 used at runtime; it has compile-time checks for month lengths and yearly totals
 and incurs no parsing cost at build or startup.
 
-Before the first public release, independent golden pairs and formal
-provenance/licensing review remain required. This guards factual correctness;
-round-trip tests only establish consistency with the selected table.
+**Completed for R8.** The pinned upstream source, hash, license, anchor, and
+upper boundary were independently checked. Three reciprocal golden pairs from
+two separate implementations are now regression tests. The evidence and
+reproduction steps are recorded in [`DATA_REVIEW.md`](DATA_REVIEW.md). This
+guards factual correctness; round-trip tests alone establish only consistency
+with the selected table.
 
 ## 6. Phase 1 — conversion core
 
@@ -271,8 +274,8 @@ pub(crate) fn ad_to_bs(date: NaiveDate) -> Result<BsDate, DateError>;
 - The `patro today --date YYYY-MM-DD` command has a deterministic integration
   test, while the default command uses the local host date.
 
-Independent golden pairs and the reciprocal Gregorian-day property remain
-release gates. Round trips prove internal consistency, not factual correctness.
+Independent golden pairs and the reciprocal Gregorian-day property are release
+gates. Round trips prove internal consistency, not factual correctness.
 
 ## 7. Phase 2 — calendar model
 
@@ -483,10 +486,10 @@ every slice.
 
 ## 13. Immediate next action
 
-R7 is complete. Start R8 by independently checking representative calendar
-dates and the table provenance against sources other than the normalized runtime
-table. Record source identity and verification results without vendoring source
-repositories or machine-local audit inputs.
+R8 is complete. Start R9 by adding the public-project policies, CI, release
+documentation, packaging checks, license/dependency reports, completions, and a
+man page. Finish with a clean-machine installation rehearsal before the first
+tag.
 
 The `patro` package name was not present in the crates.io sparse index during a
 2026-08-13 check. That is not a reservation; recheck immediately before the

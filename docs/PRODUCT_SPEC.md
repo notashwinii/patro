@@ -366,8 +366,9 @@ the anchor BS 1970-01-01 = AD 1913-04-13. The source lookup file's SHA-256 is
 
 The project does not vendor third-party source repositories, candidate inputs,
 or audit tooling. Patro contains only the compact normalized runtime table it
-uses. Round-trip tests prove internal consistency, not factual correctness, so
-independent provenance review remains a release requirement.
+uses. Round-trip tests prove internal consistency, not factual correctness. The
+pinned-source audit and independent golden pairs are recorded in
+[`DATA_REVIEW.md`](DATA_REVIEW.md).
 
 ### 9.2 Runtime table and provenance
 
@@ -904,8 +905,8 @@ README examples must:
 - Normalize the runtime table without vendoring upstream source code or inputs.
 - Validate table shape and month lengths at compile time.
 - Record source commit, source-file hash, and license beside the product table.
-- Before v1.0, add independently sourced golden dates and complete provenance
-  review.
+- Add independently sourced golden dates and complete provenance review.
+  **Completed in R8.**
 
 **Exit condition:** conversion data is reviewable, licensed, continuous, and
 independently testable.

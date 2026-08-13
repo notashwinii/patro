@@ -201,8 +201,8 @@ at commit `ecdbd6925391c369497e27d7c9722e73f7ac77e1` (verified SHA-256:
 
 The conversion core exhaustively round-trips every supported BS date, rejects
 invalid dates instead of normalizing them, and documents its supported range.
-Independent provenance review remains a release requirement before the first
-public package.
+The independent-source checks and pinned-source audit are recorded in
+[`docs/DATA_REVIEW.md`](docs/DATA_REVIEW.md).
 
 ## Contributing
 
