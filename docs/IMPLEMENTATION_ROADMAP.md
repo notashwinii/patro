@@ -1,6 +1,6 @@
 # Patro Implementation Roadmap
 
-**Status:** R5 complete; R6 (text and Waybar status outputs) is next
+**Status:** R6 complete; R7 (status-bar integration examples) is next
 **Product contract:** [PRODUCT_SPEC.md](PRODUCT_SPEC.md)
 **Implementation:** Rust 2024, single Cargo package, one-shot CLI
 **Last reviewed:** 2026-08-13
@@ -369,6 +369,12 @@ that bare `patro` emits a readable calendar grid.
 
 ### 9.2 Status contract
 
+**Completed for R6.** `patro status` emits one ANSI-free, newline-terminated
+plain-text line. `patro status --output waybar` serializes exactly one JSON
+object with the stable `text`, `tooltip`, and `class` keys. Both protocols share
+the numeral and date-label formatter used by the terminal calendar, and tests
+cover JSON parsing, tooltip newlines, and ANSI exclusion.
+
 `patro status` emits exactly one ANSI-free line for Polybar, i3blocks/i3bar,
 tmux, SketchyBar, and scripts. `--output waybar` emits exactly one compact JSON
 object with stable keys. JSON is produced through serialization, never string
@@ -473,10 +479,9 @@ every slice.
 
 ## 13. Immediate next action
 
-R5 is complete. Start R6 by adding a presentation-neutral status formatter for
-one-line plain text and Waybar JSON. It should reuse the existing date and
-rendering models, avoid ANSI entirely, and have deterministic protocol tests
-before integration examples are added in R7.
+R6 is complete. Start R7 by adding copyable Waybar, Polybar, i3blocks, tmux,
+and SketchyBar examples. Test every documented command from `PATH` and keep
+configuration snippets out of the binary's protocol implementation.
 
 The `patro` package name was not present in the crates.io sparse index during a
 2026-08-13 check. That is not a reservation; recheck immediately before the

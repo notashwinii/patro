@@ -942,7 +942,7 @@ supported width without color.
 
 ### Milestone 4: Status bars
 
-- Implement stable text and Waybar JSON output.
+- Implement stable text and Waybar JSON output. **Completed in R6.**
 - Add and test all integration files.
 - Confirm one-minute polling has negligible overhead.
 

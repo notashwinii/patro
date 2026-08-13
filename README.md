@@ -10,8 +10,8 @@ small:
 2. provide stable output for desktop status bars.
 
 Patro is in early implementation. It currently renders a readable dual-date
-summary and a responsive dual-calendar month grid; status-bar formats follow in
-later milestones.
+summary, a responsive dual-calendar month grid, and stable status output for
+plain-text bars and Waybar.
 
 Project documentation:
 
@@ -75,7 +75,7 @@ interactive stdout and respects `NO_COLOR`; `--color always` intentionally
 overrides it. `--digits latin` retains Nepali month names while using Latin BS
 digits.
 
-## Planned commands
+## Status command
 
 ```console
 # Compact, ANSI-free status-bar text
@@ -85,7 +85,7 @@ patro status
 patro status --output waybar
 ```
 
-The planned default status text is intentionally portable:
+The default status text is intentionally portable:
 
 ```text
 २८ श्रावण · Aug 13
