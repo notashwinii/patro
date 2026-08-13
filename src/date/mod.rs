@@ -214,18 +214,36 @@ mod tests {
     use crate::calendar::{FIRST_BS_YEAR, LAST_BS_YEAR, MONTH_LENGTHS};
 
     #[test]
-    fn converts_known_anchor_and_current_dates() {
+    fn converts_the_verified_anchor_date() {
         let anchor = BsDate::new(1970, 1, 1).expect("anchor is valid");
         assert_eq!(bs_to_ad(anchor), date(1913, 4, 13));
+        assert_eq!(ad_to_bs(date(1913, 4, 13)), Ok(anchor));
+    }
 
-        assert_eq!(
-            ad_to_bs(date(2026, 8, 13)).expect("date is supported"),
-            BsDate::new(2083, 4, 28).expect("expected date is valid")
-        );
-        assert_eq!(
-            bs_to_ad(BsDate::new(2083, 4, 28).expect("expected date is valid")),
-            date(2026, 8, 13)
-        );
+    #[test]
+    fn converts_independently_sourced_golden_dates() {
+        let golden_dates = [
+            // medic/bikram-sambat README at 1aabdf9d6dd9ab560f289fc0427ae410cfd523c2.
+            (
+                BsDate::new(2073, 12, 15).expect("golden BS date is valid"),
+                date(2017, 3, 28),
+            ),
+            // npdatetime README at a8a860a53006ac5d71c4b87fd8eadb8f5f724f54.
+            (
+                BsDate::new(2077, 5, 19).expect("golden BS date is valid"),
+                date(2020, 9, 4),
+            ),
+            // medic/bikram-sambat README at 1aabdf9d6dd9ab560f289fc0427ae410cfd523c2.
+            (
+                BsDate::new(2081, 4, 9).expect("golden BS date is valid"),
+                date(2024, 7, 24),
+            ),
+        ];
+
+        for (bs_date, ad_date) in golden_dates {
+            assert_eq!(bs_to_ad(bs_date), ad_date);
+            assert_eq!(ad_to_bs(ad_date), Ok(bs_date));
+        }
     }
 
     #[test]
