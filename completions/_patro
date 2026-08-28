@@ -26,6 +26,7 @@ _patro() {
         cal)
           _arguments \
             '--compact[Use compact AD dates]' \
+            '--interactive[Browse months with keyboard navigation]' \
             '--width[Assume terminal width]:columns:' \
             '--today[Mark a Gregorian date]:date:' \
             '1:BS year:' \

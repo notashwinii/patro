@@ -28,6 +28,7 @@ future terminals.
 patro                                  # current dual calendar
 patro today                            # concise dual-date summary
 patro cal 2083 4 --width 45            # a specific BS month
+patro cal --interactive                # browse months in the terminal
 patro status                           # plain status-bar text
 patro status --output waybar           # Waybar JSON
 ```
@@ -35,6 +36,22 @@ patro status --output waybar           # Waybar JSON
 BS dates use Devanagari digits by default. Use `--digits latin` if your font
 does not support them. The calendar uses wide output at 71+ columns and a fitted
 compact grid from 45 through 70 columns.
+
+## Interactive browsing
+
+Use `patro cal --interactive` in a terminal to browse without printing a new
+calendar for every month. It opens an alternate screen and restores your shell
+when you quit.
+
+| Key | Action |
+| --- | --- |
+| Left arrow or `h` | Previous BS month |
+| Right arrow or `l` | Next BS month |
+| `t` | Return to the current month |
+| `q`, Esc, or Ctrl-C | Quit |
+
+Interactive browsing requires terminal input and output. It responds to live
+terminal resizes, so use the terminal's resize control rather than `--width`.
 
 ## Status bars
 

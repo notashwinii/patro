@@ -5,6 +5,7 @@ use std::process::ExitCode;
 mod calendar;
 mod cli;
 mod date;
+mod interactive;
 mod presentation;
 mod render;
 mod status;

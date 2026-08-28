@@ -14,9 +14,16 @@ the current dual-calendar month.
 .B today [--date YYYY-MM-DD]
 Show a concise dual-date summary. The optional date is Gregorian.
 .TP
-.B cal [BS_YEAR BS_MONTH] [--compact] [--width COLUMNS] [--today YYYY-MM-DD]
+.B cal [BS_YEAR BS_MONTH] [--compact] [--interactive] [--width COLUMNS] [--today YYYY-MM-DD]
 Render a BS month with paired Gregorian dates. Provide both BS year and month
 or neither. The current BS month is used when neither is supplied.
+.TP
+.B cal --interactive [BS_YEAR BS_MONTH]
+Browse adjacent BS months in an alternate terminal screen. This requires both
+standard input and standard output to be terminals. Left arrow or h goes to the
+previous month, right arrow or l goes to the next month, t returns to the
+current month, and q, Escape, or Ctrl-C quits. Terminal resizes are applied
+live; --width cannot be used in interactive mode.
 .TP
 .B status [--output text|waybar]
 Emit one ANSI-free plain-text status line, or one Waybar JSON object.
@@ -28,6 +35,10 @@ respects NO_COLOR.
 .TP
 .B --digits devanagari|latin
 Choose the numeral system for BS values. The default is devanagari.
+.TP
+.B --interactive
+Open the calendar browser when used with the cal command. This option requires
+terminal input and output and cannot be combined with --width.
 .TP
 .B -h, --help
 Show command help.

@@ -29,7 +29,7 @@ _patro() {
             COMPREPLY=( $(compgen -W '--date --color --digits --help' -- "${cur}") )
             ;;
         cal)
-            COMPREPLY=( $(compgen -W '--compact --width --today --color --digits --help' -- "${cur}") )
+            COMPREPLY=( $(compgen -W '--compact --interactive --width --today --color --digits --help' -- "${cur}") )
             ;;
         status)
             COMPREPLY=( $(compgen -W '--output --color --digits --help' -- "${cur}") )

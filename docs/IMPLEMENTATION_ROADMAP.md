@@ -53,7 +53,7 @@ test or platform constraint disproves them.
 | Language | Stable Rust, edition 2024 | Native, portable binary and strong type-level validation |
 | Repository | One Cargo package | The product is one small CLI; a workspace would add ceremony |
 | Runtime | One-shot process | Works in scrollback, pipes, and status-bar polling |
-| UI | Custom text renderer | No raw mode, alternate screen, Ratatui, or Crossterm in v1 |
+| UI | Custom text renderer plus opt-in browser | Crossterm adds raw input and redraw lifecycle without replacing the tested string renderer |
 | Conversion | Verified table plus an anchor pair | BS month lengths vary by year |
 | Gregorian dates | `chrono::NaiveDate` | Avoid timestamp and timezone arithmetic in conversion |
 | Universal bar protocol | ANSI-free, newline-terminated text | Polybar, i3blocks, tmux, and scripts can consume it |
@@ -465,6 +465,7 @@ CLI are stable enough for downstream maintenance.
 | R7 | Waybar, Polybar, i3blocks, tmux, SketchyBar examples | R6 | Copy-paste checks pass |
 | R8 | Independent golden dates and provenance review | R1 | Factual correctness is independently supported |
 | R9 | Public policies, CI, release artifacts | R7, R8 | Clean-machine release rehearsal passes |
+| R10 | Opt-in interactive month browser | R4, R5 | Keyboard, resize, and terminal-restoration checks pass |
 
 Each slice should contain code, its tests, and the documentation affected by
 that behavior. Avoid a separate cleanup phase by enforcing the quality gates in

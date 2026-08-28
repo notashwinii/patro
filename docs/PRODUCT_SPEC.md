@@ -62,6 +62,7 @@ The first stable release must:
 - handle BS months that cross Gregorian month or year boundaries;
 - highlight today without relying only on color;
 - adapt to common terminal widths;
+- allow terminal users to browse adjacent BS months with the keyboard;
 - emit plain, newline-terminated status text;
 - emit compact, single-line Waybar JSON;
 - work through Polybar and i3blocks without wrapper scripts;
@@ -77,8 +78,6 @@ The first stable release will not include:
 - a public `convert` command;
 - arbitrary formatting expressions;
 - a configuration file;
-- a full-screen or interactive TUI;
-- keyboard navigation;
 - events, public holidays, festivals, tithi, or astrology;
 - calendar synchronization or ICS export;
 - a background daemon;
@@ -96,7 +95,7 @@ These exclusions keep the product centered on its four requirements.
 
 ```text
 patro
-patro cal [BS_YEAR BS_MONTH]
+patro cal [BS_YEAR BS_MONTH] [--interactive]
 patro status [--output text|waybar]
 ```
 
@@ -113,6 +112,7 @@ Calendar options, available on `patro cal`:
 
 ```text
 --compact
+--interactive
 --width <COLUMNS>
 ```
 
@@ -144,6 +144,12 @@ Behavior:
 - The week begins on Sunday and ends on Saturday.
 - Unsupported years and invalid month numbers produce an actionable error on
   stderr and a non-zero exit status.
+
+With `--interactive`, Patro opens an alternate terminal screen instead of
+printing a one-shot calendar. Left arrow or `h` moves to the previous BS month;
+right arrow or `l` moves to the next; `t` returns to the current month; and
+`q`, Escape, or Ctrl-C exits. The mode requires terminal stdin and stdout,
+redraws after a terminal resize, and cannot be combined with `--width`.
 
 ### 6.4 `patro status`
 
@@ -501,7 +507,9 @@ Expected runtime dependencies:
 - `chrono` for Gregorian dates and the host local date;
 - `serde` and `serde_json` for protocol-safe Waybar JSON;
 - `unicode-width` for terminal layout; and
-- `terminal_size` for automatic layout selection.
+- `terminal_size` for automatic layout selection; and
+- `crossterm` for raw keyboard input, alternate-screen lifecycle, and resize
+  events in the opt-in interactive calendar.
 
 Expected development dependencies:
 
@@ -512,17 +520,18 @@ Expected development dependencies:
 Dependencies must be reviewed for license compatibility and unnecessary default
 features before the first release.
 
-### 11.3 No TUI framework
+### 11.3 Opt-in interactive terminal mode
 
-Do not use Ratatui or Crossterm in the first release.
+`patro cal --interactive` uses Crossterm rather than a widget framework. It
+keeps the existing string renderer as the calendar layout source, then adds raw
+input, an alternate screen, cursor control, and resize events around it.
 
-A one-shot renderer:
-
-- stays in terminal scrollback;
-- is easier to test at fixed widths;
-- avoids alternate-screen and raw-mode behavior;
-- starts faster and produces a smaller dependency graph; and
-- matches status-bar and shell composition better.
+The mode is deliberately opt-in: the default calendar, `today`, and status-bar
+commands remain one-shot and shell-friendly. A cleanup guard restores the main
+screen, cursor, line wrapping, and terminal input mode on every normal exit or
+runtime error. `--color never` disables calendar styling, while the browser
+still emits the terminal-control sequences required to redraw and restore its
+own screen.
 
 ### 11.4 Rendering model
 
@@ -967,6 +976,8 @@ Patro v1.0 is ready when:
 - `patro` and `patro cal` render the correct current dual month;
 - `patro cal <year> <month>` handles Gregorian boundaries;
 - the default calendar is readable at the documented minimum width;
+- `patro cal --interactive` can move across BS month and year boundaries and
+  restores the terminal after quitting;
 - today is identifiable without color;
 - redirected calendar output contains no unexpected ANSI escapes;
 - `patro status` works in Polybar and i3blocks/i3bar;

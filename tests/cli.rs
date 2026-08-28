@@ -256,6 +256,32 @@ fn calendar_never_exceeds_an_explicit_supported_width() {
 }
 
 #[test]
+fn interactive_calendar_requires_terminal_input_and_output() {
+    let output = run_command(patro_command().args(["cal", "--interactive"]));
+
+    assert!(!output.status.success());
+    assert!(output.stdout.is_empty());
+    assert!(
+        String::from_utf8(output.stderr)
+            .expect("error output should be UTF-8")
+            .contains("--interactive requires both stdin and stdout to be terminals")
+    );
+}
+
+#[test]
+fn interactive_calendar_rejects_a_fixed_width_override() {
+    let output = run_command(patro_command().args(["cal", "--interactive", "--width", "70"]));
+
+    assert!(!output.status.success());
+    assert!(output.stdout.is_empty());
+    assert!(
+        String::from_utf8(output.stderr)
+            .expect("error output should be UTF-8")
+            .contains("--width cannot be used with --interactive")
+    );
+}
+
+#[test]
 fn calendar_rejects_a_terminal_that_is_too_narrow() {
     let output = run_command(patro_command().args(["cal", "2083", "4", "--width", "44"]));
 
