@@ -230,7 +230,7 @@ fn show_calendar(
         "{}",
         render::month(
             &month_view,
-            RenderOptions::new(compact, color_enabled, digits)
+            RenderOptions::for_calendar(compact, color_enabled, digits, columns)
         )
     );
     Ok(())

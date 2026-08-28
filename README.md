@@ -33,8 +33,8 @@ patro status --output waybar           # Waybar JSON
 ```
 
 BS dates use Devanagari digits by default. Use `--digits latin` if your font
-does not support them. The calendar uses wide output at 71+ columns and compact
-output from 45 columns.
+does not support them. The calendar uses wide output at 71+ columns and a fitted
+compact grid from 45 through 70 columns.
 
 ## Status bars
 

@@ -1,5 +1,7 @@
 use std::process::{Command, Output};
 
+use unicode_width::UnicodeWidthStr;
+
 fn patro_command() -> Command {
     Command::new(env!("CARGO_BIN_EXE_patro"))
 }
@@ -214,6 +216,43 @@ fn calendar_chooses_compact_layout_for_a_constrained_width() {
     let stdout = String::from_utf8(output.stdout).expect("calendar output should be UTF-8");
     assert!(stdout.contains("●२८"));
     assert!(!stdout.contains("Aug 13"));
+}
+
+#[test]
+fn calendar_never_exceeds_an_explicit_supported_width() {
+    for width in [45, 49, 50, 56, 57, 63, 64, 70, 71, 80] {
+        let width_argument = width.to_string();
+        let output = run_command(patro_command().args([
+            "--color",
+            "never",
+            "cal",
+            "2083",
+            "4",
+            "--today",
+            "2026-08-13",
+            "--width",
+            &width_argument,
+        ]));
+
+        assert!(output.status.success(), "calendar should fit width {width}");
+        assert!(output.stderr.is_empty());
+
+        let stdout = String::from_utf8(output.stdout).expect("calendar output should be UTF-8");
+        let line_widths = stdout
+            .lines()
+            .map(UnicodeWidthStr::width)
+            .collect::<Vec<_>>();
+        assert!(
+            line_widths.iter().all(|&line_width| line_width <= width),
+            "requested width {width}, line widths: {line_widths:?}"
+        );
+
+        if width < 71 {
+            assert!(!stdout.contains("Aug 13"));
+        } else {
+            assert!(stdout.contains("Aug 13"));
+        }
+    }
 }
 
 #[test]

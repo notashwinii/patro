@@ -9,10 +9,13 @@ use crate::{
     presentation::{self, BsDigits},
 };
 
+const WEEK_LENGTH: usize = 7;
 const CELL_WIDTH: usize = 9;
-const CALENDAR_WIDTH: usize = CELL_WIDTH * 7 + 6;
+const MINIMUM_COMPACT_CELL_WIDTH: usize = 5;
+const CALENDAR_INDENT: usize = 2;
+const COLUMN_GAP_WIDTH: usize = 1;
 
-const WEEKDAY_HEADINGS: [&str; 7] = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
+const WEEKDAY_HEADINGS: [&str; WEEK_LENGTH] = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
 
 /// Output choices resolved by the command layer before rendering begins.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -20,6 +23,7 @@ pub(crate) struct RenderOptions {
     compact: bool,
     color_enabled: bool,
     bs_digits: BsDigits,
+    cell_width: usize,
 }
 
 impl RenderOptions {
@@ -28,6 +32,28 @@ impl RenderOptions {
             compact,
             color_enabled,
             bs_digits,
+            cell_width: CELL_WIDTH,
+        }
+    }
+
+    /// Builds calendar options that fit within the requested terminal width.
+    pub(crate) const fn for_calendar(
+        compact: bool,
+        color_enabled: bool,
+        bs_digits: BsDigits,
+        terminal_width: usize,
+    ) -> Self {
+        let cell_width = if compact {
+            compact_cell_width(terminal_width)
+        } else {
+            CELL_WIDTH
+        };
+
+        Self {
+            compact,
+            color_enabled,
+            bs_digits,
+            cell_width,
         }
     }
 }
@@ -88,37 +114,48 @@ pub(crate) fn month(view: &MonthView, options: RenderOptions) -> String {
 
     rendered.push_str("  ");
     rendered.push_str(&style(
-        &week_heading_line(),
+        &week_heading_line(options.cell_width),
         TextStyle::Weekday,
         options.color_enabled,
     ));
     rendered.push('\n');
     rendered.push_str("  ");
     rendered.push_str(&style(
-        &"─".repeat(CALENDAR_WIDTH),
+        &"─".repeat(calendar_width(options.cell_width)),
         TextStyle::Divider,
         options.color_enabled,
     ));
     rendered.push('\n');
 
     for week in &view.weeks {
-        rendered.push_str(&week_line(week, options.color_enabled, |cell| {
-            let day = presentation::bs_numeral(i32::from(cell.bs_date.day()), options.bs_digits);
-            if cell.is_today {
-                (format!("●{day}"), TextStyle::Today)
-            } else {
-                (day, TextStyle::BsDate)
-            }
-        }));
-        rendered.push_str(&week_line(week, options.color_enabled, |cell| {
-            let label = if options.compact {
-                cell.ad_date.day().to_string()
-            } else {
-                let month = presentation::gregorian_month_abbreviation(cell.ad_date.month());
-                format!("{month} {}", cell.ad_date.day())
-            };
-            (label, TextStyle::AdDate)
-        }));
+        rendered.push_str(&week_line(
+            week,
+            options.cell_width,
+            options.color_enabled,
+            |cell| {
+                let day =
+                    presentation::bs_numeral(i32::from(cell.bs_date.day()), options.bs_digits);
+                if cell.is_today {
+                    (format!("●{day}"), TextStyle::Today)
+                } else {
+                    (day, TextStyle::BsDate)
+                }
+            },
+        ));
+        rendered.push_str(&week_line(
+            week,
+            options.cell_width,
+            options.color_enabled,
+            |cell| {
+                let label = if options.compact {
+                    cell.ad_date.day().to_string()
+                } else {
+                    let month = presentation::gregorian_month_abbreviation(cell.ad_date.month());
+                    format!("{month} {}", cell.ad_date.day())
+                };
+                (label, TextStyle::AdDate)
+            },
+        ));
     }
 
     rendered
@@ -155,37 +192,56 @@ fn gregorian_range(start: chrono::NaiveDate, end: chrono::NaiveDate) -> String {
     }
 }
 
-fn week_heading_line() -> String {
-    let headings = WEEKDAY_HEADINGS.map(center);
+fn week_heading_line(cell_width: usize) -> String {
+    let headings = WEEKDAY_HEADINGS.map(|heading| center(heading, cell_width));
     headings.join(" ")
 }
 
 fn week_line(
     week: &[Option<CalendarCell>; 7],
+    cell_width: usize,
     color_enabled: bool,
     format_cell: impl Fn(&CalendarCell) -> (String, TextStyle),
 ) -> String {
     let cells = week.map(|cell| {
         cell.map_or_else(
-            || " ".repeat(CELL_WIDTH),
+            || " ".repeat(cell_width),
             |cell| {
                 let (label, text_style) = format_cell(&cell);
-                style(&center(&label), text_style, color_enabled)
+                style(&center(&label, cell_width), text_style, color_enabled)
             },
         )
     });
     format!("  {}\n", cells.join(" "))
 }
 
-fn center(value: &str) -> String {
+fn center(value: &str, cell_width: usize) -> String {
     let display_width = UnicodeWidthStr::width(value);
-    let remaining_width = CELL_WIDTH
+    let remaining_width = cell_width
         .checked_sub(display_width)
-        .expect("calendar cell labels fit their fixed display width");
+        .expect("calendar cell labels fit their display width");
     let leading = remaining_width / 2;
     let trailing = remaining_width - leading;
 
     format!("{}{}{}", " ".repeat(leading), value, " ".repeat(trailing))
+}
+
+const fn calendar_width(cell_width: usize) -> usize {
+    cell_width * WEEK_LENGTH + COLUMN_GAP_WIDTH * (WEEK_LENGTH - 1)
+}
+
+const fn compact_cell_width(terminal_width: usize) -> usize {
+    let available_width =
+        terminal_width.saturating_sub(CALENDAR_INDENT + COLUMN_GAP_WIDTH * (WEEK_LENGTH - 1));
+    let cell_width = available_width / WEEK_LENGTH;
+
+    if cell_width < MINIMUM_COMPACT_CELL_WIDTH {
+        MINIMUM_COMPACT_CELL_WIDTH
+    } else if cell_width > CELL_WIDTH {
+        CELL_WIDTH
+    } else {
+        cell_width
+    }
 }
 
 fn style(value: &str, text_style: TextStyle, color_enabled: bool) -> String {
@@ -204,7 +260,10 @@ fn style(value: &str, text_style: TextStyle, color_enabled: bool) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{CELL_WIDTH, RenderOptions, center, gregorian_range, month, today};
+    use super::{
+        CALENDAR_INDENT, CELL_WIDTH, RenderOptions, calendar_width, center, compact_cell_width,
+        gregorian_range, month, today,
+    };
     use crate::{calendar::MonthView, presentation::BsDigits};
     use chrono::NaiveDate;
     use unicode_width::UnicodeWidthStr;
@@ -261,6 +320,47 @@ mod tests {
     }
 
     #[test]
+    fn compact_grid_scales_to_fit_each_supported_terminal_width() {
+        let view = MonthView::new(2083, 4, date(2026, 8, 13)).expect("test month is valid");
+
+        for (terminal_width, expected_cell_width) in [
+            (45, 5),
+            (49, 5),
+            (50, 6),
+            (56, 6),
+            (57, 7),
+            (63, 7),
+            (64, 8),
+            (70, 8),
+            (71, 9),
+        ] {
+            assert_eq!(compact_cell_width(terminal_width), expected_cell_width);
+
+            for digits in [BsDigits::Devanagari, BsDigits::Latin] {
+                let rendered = month(
+                    &view,
+                    RenderOptions::for_calendar(true, false, digits, terminal_width),
+                );
+                let line_widths = rendered
+                    .lines()
+                    .map(UnicodeWidthStr::width)
+                    .collect::<Vec<_>>();
+                let grid_width = CALENDAR_INDENT + calendar_width(expected_cell_width);
+
+                assert!(
+                    line_widths.iter().all(|&width| width <= terminal_width),
+                    "terminal width {terminal_width}, line widths: {line_widths:?}"
+                );
+                assert!(
+                    line_widths.iter().skip(3).all(|&width| width == grid_width),
+                    "terminal width {terminal_width}, grid line widths: {:?}",
+                    &line_widths[3..]
+                );
+            }
+        }
+    }
+
+    #[test]
     fn formats_gregorian_ranges_across_months_and_years() {
         assert_eq!(
             gregorian_range(date(2026, 7, 17), date(2026, 8, 16)),
@@ -281,8 +381,14 @@ mod tests {
         );
         let styled = month(&view, RenderOptions::new(false, true, BsDigits::Devanagari));
 
-        assert_eq!(UnicodeWidthStr::width(center("●२८").as_str()), CELL_WIDTH);
-        assert_eq!(UnicodeWidthStr::width(center("श्रावण").as_str()), CELL_WIDTH);
+        assert_eq!(
+            UnicodeWidthStr::width(center("●२८", CELL_WIDTH).as_str()),
+            CELL_WIDTH
+        );
+        assert_eq!(
+            UnicodeWidthStr::width(center("श्रावण", CELL_WIDTH).as_str()),
+            CELL_WIDTH
+        );
         assert!(styled.contains("\u{1b}[1;7m"));
         assert!(styled.contains("\u{1b}[2m"));
         assert!(!plain.contains('\u{1b}'));
