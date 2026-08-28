@@ -48,6 +48,7 @@ SOFTWARE.
 | --- | --- | --- |
 | [chrono](https://crates.io/crates/chrono) | 0.4.45 | MIT OR Apache-2.0 |
 | [clap](https://crates.io/crates/clap) | 4.6.6 | MIT OR Apache-2.0 |
+| [crossterm](https://crates.io/crates/crossterm) | 0.29.0 | MIT |
 | [serde](https://crates.io/crates/serde) | 1.0.229 | MIT OR Apache-2.0 |
 | [serde_json](https://crates.io/crates/serde_json) | 1.0.151 | MIT OR Apache-2.0 |
 | [terminal_size](https://crates.io/crates/terminal_size) | 0.4.4 | MIT OR Apache-2.0 |

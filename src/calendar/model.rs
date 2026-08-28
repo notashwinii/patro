@@ -2,9 +2,70 @@
 
 use chrono::{Datelike, Duration, NaiveDate};
 
-use crate::date::{self, BsDate, DateError};
+use crate::{
+    calendar::{FIRST_BS_YEAR, LAST_BS_YEAR},
+    date::{self, BsDate, DateError},
+};
 
 const DAYS_PER_WEEK: usize = 7;
+const MONTHS_PER_YEAR: u8 = 12;
+
+/// A validated Bikram Sambat month that can be moved through the supported range.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(crate) struct BsMonth {
+    year: i32,
+    month: u8,
+}
+
+impl BsMonth {
+    /// Creates a supported BS month.
+    pub(crate) fn new(year: i32, month: u8) -> Result<Self, DateError> {
+        BsDate::new(year, month, 1)?;
+        Ok(Self { year, month })
+    }
+
+    pub(crate) const fn year(self) -> i32 {
+        self.year
+    }
+
+    pub(crate) const fn month(self) -> u8 {
+        self.month
+    }
+
+    /// Returns the preceding supported month, if one exists.
+    pub(crate) const fn previous(self) -> Option<Self> {
+        if self.month > 1 {
+            Some(Self {
+                year: self.year,
+                month: self.month - 1,
+            })
+        } else if self.year > FIRST_BS_YEAR {
+            Some(Self {
+                year: self.year - 1,
+                month: MONTHS_PER_YEAR,
+            })
+        } else {
+            None
+        }
+    }
+
+    /// Returns the following supported month, if one exists.
+    pub(crate) const fn next(self) -> Option<Self> {
+        if self.month < MONTHS_PER_YEAR {
+            Some(Self {
+                year: self.year,
+                month: self.month + 1,
+            })
+        } else if self.year < LAST_BS_YEAR {
+            Some(Self {
+                year: self.year + 1,
+                month: 1,
+            })
+        } else {
+            None
+        }
+    }
+}
 
 /// One populated day in a dual-calendar month view.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -76,8 +137,35 @@ impl MonthView {
 mod tests {
     use chrono::NaiveDate;
 
-    use super::MonthView;
-    use crate::date::{BsDate, DateError};
+    use super::{BsMonth, MonthView};
+    use crate::{
+        calendar::{FIRST_BS_YEAR, LAST_BS_YEAR},
+        date::{BsDate, DateError},
+    };
+
+    #[test]
+    fn moves_between_months_without_crossing_supported_boundaries() {
+        assert_eq!(
+            BsMonth::new(2083, 1).expect("month is valid").previous(),
+            Some(BsMonth::new(2082, 12).expect("month is valid"))
+        );
+        assert_eq!(
+            BsMonth::new(2082, 12).expect("month is valid").next(),
+            Some(BsMonth::new(2083, 1).expect("month is valid"))
+        );
+        assert_eq!(
+            BsMonth::new(FIRST_BS_YEAR, 1)
+                .expect("first supported month is valid")
+                .previous(),
+            None
+        );
+        assert_eq!(
+            BsMonth::new(LAST_BS_YEAR, 12)
+                .expect("last supported month is valid")
+                .next(),
+            None
+        );
+    }
 
     #[test]
     fn places_the_first_day_on_its_sunday_first_weekday() {

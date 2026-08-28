@@ -10,6 +10,8 @@ All notable changes to Patro are documented here. The format follows
 
 - Dual BS and Gregorian terminal calendar, concise date summary, and status-bar
   output for plain text and Waybar.
+- `patro cal --interactive` month browsing with keyboard navigation and live
+  resize handling.
 - Portable configuration examples for Waybar, Polybar, i3blocks, tmux, and
   SketchyBar.
 - Independent calendar-data review and regression pairs.

@@ -9,8 +9,9 @@ use clap::{Args, Parser, Subcommand, ValueEnum};
 use terminal_size::{Width, terminal_size_of};
 
 use crate::{
-    calendar::MonthView,
+    calendar::{BsMonth, MonthView},
     date,
+    interactive::{self, Options as InteractiveOptions},
     presentation::BsDigits,
     render::{self, RenderOptions},
     status::{self, StatusFormat},
@@ -111,6 +112,9 @@ struct CalendarArguments {
     /// Use shorter Gregorian day labels in each calendar cell.
     #[arg(long)]
     compact: bool,
+    /// Browse months with keyboard navigation in an alternate terminal screen.
+    #[arg(long)]
+    interactive: bool,
     /// Assume this terminal width instead of detecting it.
     #[arg(long, value_name = "COLUMNS")]
     width: Option<u16>,
@@ -125,17 +129,21 @@ impl CalendarArguments {
             year: None,
             month: None,
             compact: false,
+            interactive: false,
             width: None,
             today: None,
         }
     }
 }
 
-#[derive(Debug, Eq, PartialEq)]
+#[derive(Debug)]
 pub(crate) enum CliError {
     Date(date::DateError),
     IncompleteCalendarMonth,
     TerminalTooNarrow { width: usize },
+    InteractiveRequiresTerminal,
+    InteractiveWidthUnsupported,
+    Interactive(io::Error),
 }
 
 impl fmt::Display for CliError {
@@ -149,6 +157,15 @@ impl fmt::Display for CliError {
                 formatter,
                 "terminal width {width} is too narrow for a calendar; Patro requires at least {MINIMUM_COMPACT_WIDTH} columns"
             ),
+            Self::InteractiveRequiresTerminal => write!(
+                formatter,
+                "--interactive requires both stdin and stdout to be terminals"
+            ),
+            Self::InteractiveWidthUnsupported => write!(
+                formatter,
+                "--width cannot be used with --interactive; resize the terminal instead"
+            ),
+            Self::Interactive(error) => write!(formatter, "interactive terminal error: {error}"),
         }
     }
 }
@@ -157,7 +174,11 @@ impl Error for CliError {
     fn source(&self) -> Option<&(dyn Error + 'static)> {
         match self {
             Self::Date(error) => Some(error),
-            Self::IncompleteCalendarMonth | Self::TerminalTooNarrow { .. } => None,
+            Self::Interactive(error) => Some(error),
+            Self::IncompleteCalendarMonth
+            | Self::TerminalTooNarrow { .. }
+            | Self::InteractiveRequiresTerminal
+            | Self::InteractiveWidthUnsupported => None,
         }
     }
 }
@@ -210,30 +231,74 @@ fn show_calendar(
     color_enabled: bool,
     digits: BsDigits,
 ) -> Result<(), CliError> {
-    let today = arguments
-        .today
-        .as_deref()
-        .map_or_else(|| Ok(local_today()), parse_date)?;
-    let (bs_year, bs_month) = match (arguments.year, arguments.month) {
-        (Some(year), Some(month)) => (year, month),
-        (None, None) => {
-            let current_bs_date = date::ad_to_bs(today)?;
-            (current_bs_date.year(), current_bs_date.month())
+    let request = calendar_request(arguments)?;
+
+    if arguments.interactive {
+        if arguments.width.is_some() {
+            return Err(CliError::InteractiveWidthUnsupported);
         }
-        _ => return Err(CliError::IncompleteCalendarMonth),
-    };
-    let month_view = MonthView::new(bs_year, bs_month, today)?;
+        if !interactive::terminals_available() {
+            return Err(CliError::InteractiveRequiresTerminal);
+        }
+
+        let home = month_for_date(request.today)?;
+        return interactive::run(InteractiveOptions {
+            selected: request.selected,
+            home,
+            today: request.today,
+            compact: request.compact,
+            color_enabled,
+            digits,
+        })
+        .map_err(CliError::Interactive);
+    }
+
+    let month_view = MonthView::new(
+        request.selected.year(),
+        request.selected.month(),
+        request.today,
+    )?;
     let columns = terminal_columns(arguments.width);
-    let compact = compact_for_width(columns, arguments.compact)?;
+    let compact = compact_for_width(columns, request.compact)?;
 
     print!(
         "{}",
         render::month(
             &month_view,
-            RenderOptions::new(compact, color_enabled, digits)
+            RenderOptions::for_calendar(compact, color_enabled, digits, columns)
         )
     );
     Ok(())
+}
+
+#[derive(Clone, Copy)]
+struct CalendarRequest {
+    selected: BsMonth,
+    today: NaiveDate,
+    compact: bool,
+}
+
+fn calendar_request(arguments: &CalendarArguments) -> Result<CalendarRequest, CliError> {
+    let today = arguments
+        .today
+        .as_deref()
+        .map_or_else(|| Ok(local_today()), parse_date)?;
+    let selected = match (arguments.year, arguments.month) {
+        (Some(year), Some(month)) => BsMonth::new(year, month)?,
+        (None, None) => month_for_date(today)?,
+        _ => return Err(CliError::IncompleteCalendarMonth),
+    };
+
+    Ok(CalendarRequest {
+        selected,
+        today,
+        compact: arguments.compact,
+    })
+}
+
+fn month_for_date(date: NaiveDate) -> Result<BsMonth, CliError> {
+    let bs_date = date::ad_to_bs(date)?;
+    Ok(BsMonth::new(bs_date.year(), bs_date.month())?)
 }
 
 fn show_status(output: StatusFormat, digits: BsDigits) -> Result<(), CliError> {
@@ -312,9 +377,9 @@ mod tests {
 
     #[test]
     fn layout_selection_is_deterministic_at_each_width_boundary() {
-        assert_eq!(compact_for_width(71, false), Ok(false));
-        assert_eq!(compact_for_width(70, false), Ok(true));
-        assert_eq!(compact_for_width(80, true), Ok(true));
+        assert!(!compact_for_width(71, false).expect("width is supported"));
+        assert!(compact_for_width(70, false).expect("width is supported"));
+        assert!(compact_for_width(80, true).expect("width is supported"));
         assert!(compact_for_width(44, true).is_err());
     }
 }
